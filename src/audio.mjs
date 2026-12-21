@@ -1,7 +1,8 @@
 import { ApiError } from './errors.mjs';
+import { parseOptions } from './text.mjs';
 
-export const MAX_AUDIO_SAMPLES = 15 * 16000;
-export const MAX_BODY_BYTES = MAX_AUDIO_SAMPLES * 2 + 16384;
+export const MAX_AUDIO_SAMPLES = 60 * 16000;
+export const MAX_BODY_BYTES = 2 * 1024 * 1024 + 16384;
 
 export async function readBounded(request, timeoutMs = 10000) {
   const length = request.headers.get('Content-Length');
@@ -95,14 +96,14 @@ export function decodePcm(bytes) {
   if (!bytes.length || bytes.length % 2)
     throw new ApiError(400, 'PCM16 must contain complete samples.', 'invalid_audio', 'file');
   if (bytes.length / 2 > MAX_AUDIO_SAMPLES)
-    throw new ApiError(400, 'Audio may not exceed 15 seconds.', 'audio_too_long', 'file');
+    throw new ApiError(400, 'Audio may not exceed 60 seconds.', 'audio_too_long', 'file');
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const samples = new Float32Array(bytes.length / 2);
   for (let i = 0; i < samples.length; i++) samples[i] = v.getInt16(i * 2, true) / 32768;
   return samples;
 }
 
-export async function parseTranscription(request) {
+export async function parseTranscription(request, decodeAudio) {
   if (!/^multipart\/form-data\s*;/i.test(request.headers.get('Content-Type') ?? ''))
     throw new ApiError(400, 'Use multipart/form-data.', 'invalid_content_type');
   const bytes = await readBounded(request);
@@ -114,7 +115,19 @@ export async function parseTranscription(request) {
   } catch {
     throw new ApiError(400, 'Malformed multipart form.', 'invalid_form');
   }
-  const allowed = new Set(['file', 'model', 'language', 'response_format', 'temperature']);
+  const allowed = new Set([
+    'file',
+    'model',
+    'language',
+    'response_format',
+    'temperature',
+    'prompt',
+    'hotwords',
+    'hotword_score',
+    'punctuation',
+    'vad',
+    'stream',
+  ]);
   const seen = new Set();
   for (const key of form.keys()) {
     if (!allowed.has(key) || seen.has(key))
@@ -125,14 +138,7 @@ export async function parseTranscription(request) {
     throw new ApiError(400, 'model must be zipformer-zh.', 'invalid_model', 'model');
   if (form.has('language') && form.get('language') !== 'zh')
     throw new ApiError(400, 'Only zh is supported.', 'invalid_parameter', 'language');
-  const format = form.get('response_format') ?? 'json';
-  if (!['json', 'text'].includes(format))
-    throw new ApiError(
-      400,
-      'response_format must be json or text.',
-      'invalid_parameter',
-      'response_format',
-    );
+  const options = parseOptions(Object.fromEntries([...form].filter(([key]) => key !== 'file')));
   if (form.has('temperature') && form.get('temperature') !== '0')
     throw new ApiError(
       400,
@@ -144,6 +150,8 @@ export async function parseTranscription(request) {
   if (!file || typeof file === 'string')
     throw new ApiError(400, 'file is required.', 'missing_file', 'file');
   const audio = new Uint8Array(await file.arrayBuffer());
-  const samples = /\.pcm$/i.test(file.name) ? decodePcm(audio) : decodeWav(audio);
-  return { samples, format };
+  const decoded = decodeAudio
+    ? decodeAudio(audio, file.name)
+    : { samples: /\.pcm$/i.test(file.name) ? decodePcm(audio) : decodeWav(audio), codecBytes: 0 };
+  return { ...decoded, options, format: options.format };
 }

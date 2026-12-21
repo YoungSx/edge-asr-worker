@@ -1,0 +1,679 @@
+{
+  "scope": "Final audit builds with identical source and artifacts; includes bounded verification budget and expected canceled connections; excludes URLs, headers, tickets, payloads and deployment IDs.",
+  "traces": [
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1481,
+      "wallTime": 1568,
+      "eventTimestamp": 1797881070330
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1195,
+      "wallTime": 1294,
+      "eventTimestamp": 1797881072784
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 1334,
+      "eventTimestamp": 1797881072937
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1365,
+      "wallTime": 1454,
+      "eventTimestamp": 1797881073644
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 1483,
+      "eventTimestamp": 1797881074557
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1367,
+      "wallTime": 1459,
+      "eventTimestamp": 1797881075862
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 1505,
+      "eventTimestamp": 1797881076234
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1671,
+      "wallTime": 1819,
+      "eventTimestamp": 1797881077829
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 1851,
+      "eventTimestamp": 1797881077983
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1945,
+      "wallTime": 2254,
+      "eventTimestamp": 1797881078846
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 2,
+      "wallTime": 2282,
+      "eventTimestamp": 1797881079951
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1150,
+      "wallTime": 1186,
+      "eventTimestamp": 1797881081906
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 1215,
+      "eventTimestamp": 1797881082449
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1147,
+      "wallTime": 1190,
+      "eventTimestamp": 1797881083563
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 2,
+      "wallTime": 252,
+      "eventTimestamp": 1797881083949
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "canceled",
+      "cpuTime": 1,
+      "wallTime": 249,
+      "eventTimestamp": 1797881085373
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "canceled",
+      "cpuTime": 648,
+      "wallTime": 864,
+      "eventTimestamp": 1797881084659
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 195,
+      "wallTime": 202,
+      "eventTimestamp": 1797881084683
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 288,
+      "eventTimestamp": 1797881085946
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1554,
+      "wallTime": 1908,
+      "eventTimestamp": 1797881112342
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 1942,
+      "eventTimestamp": 1797881112177
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 0,
+      "eventTimestamp": 1797881202371
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 0,
+      "eventTimestamp": 1797881202092
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 0,
+      "eventTimestamp": 1797881202321
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 1762,
+      "eventTimestamp": 1797881202451
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1811,
+      "wallTime": 4224,
+      "eventTimestamp": 1797881201520
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1464,
+      "wallTime": 1701,
+      "eventTimestamp": 1797881203884
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 4658,
+      "eventTimestamp": 1797881200935
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1310,
+      "wallTime": 1448,
+      "eventTimestamp": 1797881204979
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 1491,
+      "eventTimestamp": 1797881205904
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1499,
+      "wallTime": 1867,
+      "eventTimestamp": 1797881205740
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 1925,
+      "eventTimestamp": 1797881207606
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1671,
+      "wallTime": 1970,
+      "eventTimestamp": 1797881208939
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 2016,
+      "eventTimestamp": 1797881209590
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1955,
+      "wallTime": 2262,
+      "eventTimestamp": 1797881211060
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 2303,
+      "eventTimestamp": 1797881211681
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1733,
+      "wallTime": 1958,
+      "eventTimestamp": 1797881213542
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 2012,
+      "eventTimestamp": 1797881214105
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1858,
+      "wallTime": 2404,
+      "eventTimestamp": 1797881216245
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 2700,
+      "eventTimestamp": 1797881216225
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1767,
+      "wallTime": 2155,
+      "eventTimestamp": 1797881217834
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 2202,
+      "eventTimestamp": 1797881219012
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1452,
+      "wallTime": 1611,
+      "eventTimestamp": 1797881220091
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 306,
+      "eventTimestamp": 1797881221355
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "canceled",
+      "cpuTime": 1,
+      "wallTime": 219,
+      "eventTimestamp": 1797881223241
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "canceled",
+      "cpuTime": 604,
+      "wallTime": 637,
+      "eventTimestamp": 1797881222589
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 24,
+      "eventTimestamp": 1797881222648
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 2,
+      "wallTime": 161,
+      "eventTimestamp": 1797881223633
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1623,
+      "wallTime": 1845,
+      "eventTimestamp": 1797881224629
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 2,
+      "wallTime": 1875,
+      "eventTimestamp": 1797881225016
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 23,
+      "eventTimestamp": 1797881226747
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 64,
+      "eventTimestamp": 1797881226949
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 35,
+      "eventTimestamp": 1797881227270
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1395,
+      "wallTime": 5763,
+      "eventTimestamp": 1797881227132
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 6,
+      "wallTime": 5910,
+      "eventTimestamp": 1797881226965
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "canceled",
+      "cpuTime": 0,
+      "wallTime": 50,
+      "eventTimestamp": 1797881227130
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 74,
+      "eventTimestamp": 1797881233335
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "canceled",
+      "cpuTime": 0,
+      "wallTime": 52,
+      "eventTimestamp": 1797881233134
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 433,
+      "eventTimestamp": 1797881232847
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 98,
+      "eventTimestamp": 1797881233269
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1140,
+      "wallTime": 1208,
+      "eventTimestamp": 1797881233575
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 1236,
+      "eventTimestamp": 1797881233732
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 7870,
+      "wallTime": 9933,
+      "eventTimestamp": 1797881234099
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 9963,
+      "eventTimestamp": 1797881235125
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1350,
+      "wallTime": 1453,
+      "eventTimestamp": 1797881244154
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 1474,
+      "eventTimestamp": 1797881245198
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1224,
+      "wallTime": 1330,
+      "eventTimestamp": 1797881246458
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 1373,
+      "eventTimestamp": 1797881246750
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1323,
+      "wallTime": 1519,
+      "eventTimestamp": 1797881246968
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 1569,
+      "eventTimestamp": 1797881248193
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1270,
+      "wallTime": 1398,
+      "eventTimestamp": 1797881249557
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 1424,
+      "eventTimestamp": 1797881249832
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1351,
+      "wallTime": 1495,
+      "eventTimestamp": 1797881250465
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 1519,
+      "eventTimestamp": 1797881251336
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 1,
+      "eventTimestamp": 1797881268517
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 1,
+      "eventTimestamp": 1797881268841
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 1,
+      "eventTimestamp": 1797881268943
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1402,
+      "wallTime": 1539,
+      "eventTimestamp": 1797881269224
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 2,
+      "wallTime": 1568,
+      "eventTimestamp": 1797881269204
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1551,
+      "wallTime": 1741,
+      "eventTimestamp": 1797881269743
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 1779,
+      "eventTimestamp": 1797881270852
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 4019,
+      "wallTime": 4966,
+      "eventTimestamp": 1797881272050
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 4990,
+      "eventTimestamp": 1797881272725
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 3835,
+      "wallTime": 4477,
+      "eventTimestamp": 1797881277458
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 4502,
+      "eventTimestamp": 1797881277814
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1423,
+      "wallTime": 1561,
+      "eventTimestamp": 1797881282370
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 1584,
+      "eventTimestamp": 1797881282392
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 1406,
+      "wallTime": 1688,
+      "eventTimestamp": 1797881282919
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 1722,
+      "eventTimestamp": 1797881284052
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 29,
+      "wallTime": 114,
+      "eventTimestamp": 1797881285092
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 143,
+      "eventTimestamp": 1797881285886
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 2,
+      "wallTime": 26,
+      "eventTimestamp": 1797881285474
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 0,
+      "wallTime": 66,
+      "eventTimestamp": 1797881286141
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 1,
+      "wallTime": 3,
+      "eventTimestamp": 1797881286373
+    },
+    {
+      "executionModel": "durableObject",
+      "outcome": "ok",
+      "cpuTime": 3,
+      "wallTime": 22,
+      "eventTimestamp": 1797881286354
+    },
+    {
+      "executionModel": "stateless",
+      "outcome": "ok",
+      "cpuTime": 2,
+      "wallTime": 48,
+      "eventTimestamp": 1797881286499
+    }
+  ],
+  "maxWorkerCpuMs": 2,
+  "maxDoCpuMs": 7870
+}

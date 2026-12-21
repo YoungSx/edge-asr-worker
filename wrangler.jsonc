@@ -19,6 +19,7 @@
   },
   "vars": {
     "DAILY_ATTEMPTS": "100",
+    "CORS_ORIGINS": "",
     "DAILY_RESERVED_SECONDS": "6000",
   },
   "durable_objects": {

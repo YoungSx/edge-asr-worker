@@ -1,0 +1,209 @@
+{
+  "checkedUtc": "2026-12-21T18:56:00.412Z",
+  "model": "zipformer-zh",
+  "normalization": "NFKC; lowercase; strip punctuation and whitespace",
+  "referenceSource": "FLEURS reading prompts and optional KeSpeech reading transcripts; not native model output",
+  "groups": {
+    "mandarin": {
+      "clips": 6,
+      "characters": 224,
+      "edits": 57,
+      "audioSeconds": 74.58,
+      "wallSeconds": 11.189282055999998,
+      "cer": 0.2544642857142857,
+      "rtf": 0.1500305987664253
+    },
+    "white_noise_10db": {
+      "clips": 6,
+      "characters": 224,
+      "edits": 69,
+      "audioSeconds": 74.58,
+      "wallSeconds": 9.778713071999997,
+      "cer": 0.3080357142857143,
+      "rtf": 0.13111709670152852
+    },
+    "accent": {
+      "clips": 6,
+      "characters": 82,
+      "edits": 18,
+      "audioSeconds": 28.110937500000002,
+      "wallSeconds": 3.780980786,
+      "cer": 0.21951219512195122,
+      "rtf": 0.13450212345283752
+    },
+    "silence": {
+      "clips": 1,
+      "characters": 0,
+      "edits": 0,
+      "audioSeconds": 5,
+      "wallSeconds": 0.6716717070000013,
+      "cer": null,
+      "rtf": 0.13433434140000028
+    }
+  },
+  "results": [
+    {
+      "id": "fleurs-0",
+      "group": "mandarin",
+      "accent": "Mandarin",
+      "duration": 10.38,
+      "wallMs": 2765.293299,
+      "rtf": 0.2664059054913295,
+      "referenceCharacters": 23,
+      "edits": 1,
+      "cer": 0.043478260869565216,
+      "nonempty": true
+    },
+    {
+      "id": "fleurs-0-noise10db",
+      "group": "white_noise_10db",
+      "accent": "Mandarin",
+      "duration": 10.38,
+      "wallMs": 1395.245128,
+      "rtf": 0.13441667899807322,
+      "referenceCharacters": 23,
+      "edits": 2,
+      "cer": 0.08695652173913043,
+      "nonempty": true
+    },
+    {
+      "id": "fleurs-1",
+      "group": "mandarin",
+      "accent": "Mandarin",
+      "duration": 8.28,
+      "wallMs": 1080.165739,
+      "rtf": 0.1304547993961353,
+      "referenceCharacters": 21,
+      "edits": 4,
+      "cer": 0.19047619047619047,
+      "nonempty": true
+    },
+    {
+      "id": "fleurs-1-noise10db",
+      "group": "white_noise_10db",
+      "accent": "Mandarin",
+      "duration": 8.28,
+      "wallMs": 1065.4546440000004,
+      "rtf": 0.1286780971014493,
+      "referenceCharacters": 21,
+      "edits": 11,
+      "cer": 0.5238095238095238,
+      "nonempty": true
+    },
+    {
+      "id": "fleurs-2",
+      "group": "mandarin",
+      "accent": "Mandarin",
+      "duration": 13.86,
+      "wallMs": 1801.8476030000002,
+      "rtf": 0.13000343455988458,
+      "referenceCharacters": 37,
+      "edits": 17,
+      "cer": 0.4594594594594595,
+      "nonempty": true
+    },
+    {
+      "id": "fleurs-2-noise10db",
+      "group": "white_noise_10db",
+      "accent": "Mandarin",
+      "duration": 13.86,
+      "wallMs": 1797.9550879999988,
+      "rtf": 0.12972258932178923,
+      "referenceCharacters": 37,
+      "edits": 21,
+      "cer": 0.5675675675675675,
+      "nonempty": true
+    },
+    {
+      "id": "fleurs-3",
+      "group": "mandarin",
+      "accent": "Mandarin",
+      "duration": 15.42,
+      "wallMs": 1996.0083950000007,
+      "rtf": 0.1294428271725033,
+      "referenceCharacters": 83,
+      "edits": 20,
+      "cer": 0.24096385542168675,
+      "nonempty": true
+    },
+    {
+      "id": "fleurs-3-noise10db",
+      "group": "white_noise_10db",
+      "accent": "Mandarin",
+      "duration": 15.42,
+      "wallMs": 1978.4579439999998,
+      "rtf": 0.12830466562905318,
+      "referenceCharacters": 83,
+      "edits": 24,
+      "cer": 0.2891566265060241,
+      "nonempty": true
+    },
+    {
+      "id": "fleurs-4",
+      "group": "mandarin",
+      "accent": "Mandarin",
+      "duration": 12.9,
+      "wallMs": 1675.195135,
+      "rtf": 0.1298600879844961,
+      "referenceCharacters": 31,
+      "edits": 4,
+      "cer": 0.12903225806451613,
+      "nonempty": true
+    },
+    {
+      "id": "fleurs-4-noise10db",
+      "group": "white_noise_10db",
+      "accent": "Mandarin",
+      "duration": 12.9,
+      "wallMs": 1739.5180669999972,
+      "rtf": 0.1348463617829455,
+      "referenceCharacters": 31,
+      "edits": 5,
+      "cer": 0.16129032258064516,
+      "nonempty": true
+    },
+    {
+      "id": "fleurs-5",
+      "group": "mandarin",
+      "accent": "Mandarin",
+      "duration": 13.74,
+      "wallMs": 1870.7718849999983,
+      "rtf": 0.13615515902474515,
+      "referenceCharacters": 29,
+      "edits": 11,
+      "cer": 0.3793103448275862,
+      "nonempty": true
+    },
+    {
+      "id": "fleurs-5-noise10db",
+      "group": "white_noise_10db",
+      "accent": "Mandarin",
+      "duration": 13.74,
+      "wallMs": 1802.082201000001,
+      "rtf": 0.1311559098253276,
+      "referenceCharacters": 29,
+      "edits": 6,
+      "cer": 0.20689655172413793,
+      "nonempty": true
+    },
+    {
+      "id": "silence",
+      "group": "silence",
+      "accent": "none",
+      "duration": 5,
+      "wallMs": 671.6717070000013,
+      "rtf": 0.13433434140000028,
+      "referenceCharacters": 0,
+      "edits": 0,
+      "cer": null,
+      "nonempty": false
+    }
+  ],
+  "limitations": [
+    "Small fixed sample, not a production accuracy guarantee.",
+    "Accent labels are corpus labels, not independently verified.",
+    "Noise is seeded additive white noise at 10 dB SNR.",
+    "Local wall time includes transport and cold loading.",
+    "Restricted accent audio and transcripts are neither included nor redistributed."
+  ]
+}

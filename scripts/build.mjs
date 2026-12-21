@@ -2,12 +2,37 @@ import { build } from 'esbuild';
 import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const root = process.cwd();
 const ort = path.join(root, 'node_modules/onnxruntime-web');
 if (JSON.parse(await readFile(path.join(ort, 'package.json'), 'utf8')).version !== '1.23.2')
   throw new Error('Adapter requires onnxruntime-web@1.23.2');
 await mkdir('build', { recursive: true });
+execFileSync(
+  'cargo',
+  [
+    'build',
+    '--locked',
+    '--manifest-path',
+    'codecs/Cargo.toml',
+    '--release',
+    '--target',
+    'wasm32-unknown-unknown',
+  ],
+  {
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      CARGO_TARGET_DIR: path.join(root, 'research/codec-target'),
+      RUSTFLAGS: '-C link-arg=--max-memory=16777216',
+    },
+  },
+);
+await copyFile(
+  'research/codec-target/wasm32-unknown-unknown/release/edge_asr_codecs.wasm',
+  'build/codecs.wasm',
+);
 await copyFile(path.join(ort, 'dist/ort-wasm-simd-threaded.wasm'), 'build/ort.wasm');
 await build({
   entryPoints: ['src/worker.mjs'],
@@ -53,6 +78,10 @@ await build({
               .replace(allocation, 'new WebAssembly.Memory({initial:256,maximum:1536,shared:!0})'),
           };
         });
+        b.onResolve({ filter: /^compiled-codec-wasm$/ }, () => ({
+          path: './codecs.wasm',
+          external: true,
+        }));
         b.onResolve({ filter: /^ort-compiled-wasm$/ }, () => ({
           path: './ort.wasm',
           external: true,
@@ -82,13 +111,19 @@ await build({
 });
 const js = await readFile('build/index.js');
 const wasm = await readFile('build/ort.wasm');
+const codec = await readFile('build/codecs.wasm');
 const evidence = {
+  codecBytes: codec.length,
   jsBytes: js.length,
   wasmBytes: wasm.length,
-  gzip9Bytes: gzipSync(js, { level: 9 }).length + gzipSync(wasm, { level: 9 }).length,
-  uncompressedBundleBytes: js.length + wasm.length,
+  gzip9Bytes:
+    gzipSync(js, { level: 9 }).length +
+    gzipSync(wasm, { level: 9 }).length +
+    gzipSync(codec, { level: 9 }).length,
+  uncompressedBundleBytes: js.length + wasm.length + codec.length,
   freeBundleLimitBytes: 64 * 1024 * 1024,
   wasmMemoryCapBytes: 96 * 1024 * 1024,
+  codecMemoryCapBytes: 16 * 1024 * 1024,
 };
 await writeFile('build/build-info.json', JSON.stringify(evidence, null, 2) + '\n');
 console.log(JSON.stringify(evidence));

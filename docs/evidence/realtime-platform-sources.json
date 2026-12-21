@@ -1,0 +1,22 @@
+[
+  {
+    "url": "https://developers.cloudflare.com/durable-objects/platform/limits/",
+    "sha256": "807daea935a38212d6a01e0683ca7b08bea0c7609bcedbd8873807681e9199af",
+    "checkedUtc": "2026-12-21"
+  },
+  {
+    "url": "https://developers.cloudflare.com/durable-objects/platform/pricing/",
+    "sha256": "464feb4297cd476e0e1a7a53a9623befb24bf97006b5fa0e87313feaf8654ad5",
+    "checkedUtc": "2026-12-21"
+  },
+  {
+    "url": "https://developers.cloudflare.com/workers/platform/limits/",
+    "sha256": "321fd08cbe5fdf020990cf7962fd99a458d351908720fb642a1fe5b1abb49dba",
+    "checkedUtc": "2026-12-21"
+  },
+  {
+    "url": "https://developers.cloudflare.com/durable-objects/api/websockets/",
+    "sha256": "ef64c8b0cb1f8d528d432b62c1df605a63f87f0b436691bc3dbf6c0ece4c4757",
+    "checkedUtc": "2026-12-21"
+  }
+]

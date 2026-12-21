@@ -2,31 +2,30 @@
 
 [简体中文](README.zh-CN.md)
 
-Self-hosted speech recognition using a single-threaded WASM runtime inside a SQLite Durable Object. A small Zipformer model is loaded from Cloudflare Static Assets. The service provides an OpenAI-style `POST /v1/audio/transcriptions` API.
+Self-hosted Chinese ASR on Cloudflare Workers: a SQLite Durable Object runs a single-threaded ONNX/WASM transducer, with pinned model files in Static Assets. No Workers AI, GPU service, external STT API or R2 is required.
 
-Inference uses no Workers AI, GPU server, external STT API, or R2. The current model is the Chinese Zipformer 14M int8 transducer, with **24.13 MiB** of model files.
+The service supports file transcription, incremental SSE transcripts and **bidirectional realtime WebSocket audio/transcripts**. Realtime processing keeps feature, encoder and decoder state across packets, with acknowledgements, bounded backpressure, cancellation, endpointing and EOS flushing. Clients must receive `transcription.done`; EOF alone is not success.
 
-This is an experimental service. The original cloud validation passed 13 HTTP checks, including 15-second speech and silence; WASM memory reached **72.375 MiB**. Free-plan account verification, total isolate peak memory, and a Chinese CER benchmark remain incomplete. See [validation](docs/validation.md) for the evidence and its limits.
+The Chinese Zipformer 14M int8 weights total **24.13 MiB**. This is an experimental service: punctuation is rule-based, timestamps are token emission estimates, and VAD uses energy detection. See [validation](docs/validation.md) for accuracy, resource measurements and evidence boundaries.
 
-## Requirements and local verification
+## Setup and verification
 
-Node.js 24 is required. Normal tests run offline without Python, model files, or Cloudflare credentials.
+Use Node.js 24. Full builds require Rust with the `wasm32-unknown-unknown` target. Offline unit tests need no model or credentials. Format verification uses host FFmpeg as an independent reference; the deployed service does not run FFmpeg.
 
 ```bash
 npm ci
 npm test
+rustup target add wasm32-unknown-unknown
 npm run prepare:models
 npm run build
 npm run test:local
+npm run test:features
+npm run test:stability
 ```
 
-Model preparation downloads a pinned upstream revision, verifies every file and asset part against SHA256, and generates the ignored `models/` directory. The real Chinese example audio is downloaded for local inference tests; it is not redistributed in this repository.
+The preparation script verifies pinned model files and downloaded examples against SHA256. They are not redistributed in source control. The bounded audio decoder is built from locked Symphonia dependencies and imports no filesystem, threads or network functions.
 
-The model-backed local test uses workerd through Miniflare. Independent Python/Kaldi reference regeneration is an optional maintainer workflow described in [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Deployment
-
-Log in with Wrangler and deploy to your Cloudflare account:
+## Deploy
 
 ```bash
 npx wrangler login
@@ -35,48 +34,69 @@ npm run deploy
 npx wrangler secret put ASR_API_KEY --config wrangler.jsonc
 ```
 
-The checked-in Wrangler configuration defines the SQLite DO migration and Static Assets binding. The build does not rewrite it. Set a long random private API key when prompted. Requests require Bearer authentication; `/health` is public liveness information.
+Use a long private random key. Requests require Bearer authentication; `/health` is public liveness only. SQLite DO migrations and the asset binding are already configured.
 
-For local Wrangler development, copy `.dev.vars.example` to `.dev.vars` and replace its placeholder. Local configuration, secrets, generated model files, and test outputs are excluded from Git.
+For browser cross-origin access, set the comma-separated `CORS_ORIGINS` allowlist. It defaults to disabled. An authenticated backend can issue a 30-second single-use WebSocket ticket; never put the permanent API key in a URL or public frontend bundle.
 
-## Transcription request
+## API
 
-Set `ASR_BASE_URL` to the HTTPS origin printed by Wrangler and `ASR_API_KEY` to your configured secret:
+Set the deployed HTTPS origin and private key through `ASR_BASE_URL` and `ASR_API_KEY`:
 
 ```bash
-curl --fail-with-body --max-time 45 \
+curl --fail-with-body --max-time 60 \
   "$ASR_BASE_URL/v1/audio/transcriptions" \
   -H "Authorization: Bearer $ASR_API_KEY" \
-  -F model=zipformer-zh \
-  -F language=zh \
-  -F response_format=json \
-  -F file=@audio.wav
+  -F model=zipformer-zh -F file=@audio.m4a \
+  -F response_format=verbose_json -F punctuation=true
 ```
 
-The JSON response is `{"text":"识别出的中文"}`. `response_format=text` returns plain text. See [API documentation](docs/api.md) for supported fields and error responses.
+Responses support JSON, text, verbose JSON with emission timestamps, SRT and VTT. Optional energy VAD handles continuous recordings; bounded hotword bias accepts `hotwords='["金融动荡"]'` and `hotword_score=3`. `prompt` supplies vocabulary context, not instructions.
 
-## Current limits
+For incremental results while a file is decoded:
 
-| Item               | Supported behavior                                                     |
-| ------------------ | ---------------------------------------------------------------------- |
-| Language and model | Chinese; `zipformer-zh`                                                |
-| Audio              | 16 kHz, mono, PCM16 WAV, or little-endian PCM16 with a `.pcm` filename |
-| Duration           | At most 15 seconds per upload                                          |
-| Response           | JSON or plain text; no punctuation restoration or timestamps           |
-| Concurrency        | One inference at a time per isolate; busy requests return 429          |
-| Default quota      | 100 DO attempts per UTC day; failures also consume attempts            |
-| Runtime            | WASM SIMD, one execution thread; WASM allocation capped at 96 MiB      |
+```bash
+curl --no-buffer --fail-with-body \
+  "$ASR_BASE_URL/v1/audio/transcriptions" \
+  -H "Authorization: Bearer $ASR_API_KEY" \
+  -F model=zipformer-zh -F file=@audio.wav -F stream=true
+```
 
-MP3/M4A/OGG, automatic resampling, `prompt`, SRT/VTT, timestamp output, and real-time streaming are not implemented. The bundled precompiled ORT ABI uses shared linear memory without starting pthreads or Web Workers. The allocation cap covers WASM, while the platform's 128 MB limit also includes JavaScript and other isolate resources.
+SSE waits for the file upload before inference. Realtime audio upload uses the WebSocket endpoint:
 
-## Development and provenance
+```bash
+node examples/realtime.mjs audio.wav
+```
+
+See the [API](docs/api.md), [realtime protocol](docs/realtime.md) and [browser client](examples/browser-client.mjs).
+
+## Limits
+
+| Capability           | Bound                                                                                                     |
+| -------------------- | --------------------------------------------------------------------------------------------------------- |
+| Language/model       | Chinese, `zipformer-zh`                                                                                   |
+| File formats         | PCM WAV, MP3, AAC/M4A, Vorbis OGG; mono conversion and resampling                                         |
+| Decoder input        | 8–96 kHz, one or two channels; raw `.pcm` is 16 kHz mono LE PCM16                                         |
+| File duration/body   | 60 decoded seconds; multipart body at most 2 MiB + 16 KiB                                                 |
+| Realtime packets     | 16 kHz mono LE PCM16; at most 32,000 bytes per message                                                    |
+| Realtime session     | 600 audio seconds and 600 wall seconds; 20-second idle timeout                                            |
+| Concurrency          | One active transcription/session per isolate; busy requests return 429                                    |
+| Default daily budget | 100 reservations and 6,000 reserved seconds; failures count                                               |
+| Realtime budget      | Reserve at connection and each additional 60 seconds of audio or active time; ticket issuance also counts |
+| Runtime caps         | ORT WASM 96 MiB; codec WASM 16 MiB; platform total isolate limit includes other resources                 |
+
+No translation, speaker diarization, English model, Opus OGG, WebM or forced alignment is implemented. Timestamps are approximate. Evaluate the small model's noise, accent and domain vocabulary accuracy for your application.
+
+## Development
 
 ```bash
 npm run format
+cargo fmt --manifest-path codecs/Cargo.toml
 npm run check
 npm test
+npm run prepare:benchmark
+npm run benchmark
 ```
 
-The repository check rejects private paths, credentials, personal deployment URLs, generated model/runtime artifacts, and oversized source files. CI runs formatting, public-source checks, offline tests, model preparation, and model-backed workerd tests without Cloudflare credentials.
+CI builds and tests actual workerd inference, audio formats, streaming and resource recovery without cloud credentials. Public-source checks reject credentials, personal deployment URLs, generated binaries and model files.
 
-See [architecture](docs/architecture.md), [experimental research notes](docs/handover.zh-CN.md), and [third-party notices](THIRD_PARTY_NOTICES.md). Application source is licensed under [Apache-2.0](LICENSE); downloaded models and runtime packages retain their upstream licenses.
+See [architecture](docs/architecture.md), [contributing](CONTRIBUTING.md) and [third-party sources](THIRD_PARTY_NOTICES.md). Application source is Apache-2.0; dependencies and downloaded assets retain their licenses.

@@ -1,0 +1,83 @@
+{
+  "checkedUtcDate": "2026-12-21",
+  "offlineTests": 27,
+  "cloudHttpChecks": 13,
+  "cloudFeatureCases": 15,
+  "plan": {
+    "name": "Workers Free",
+    "source": "user_confirmation",
+    "subscriptionApiStatus": 403
+  },
+  "sourceHashes": {
+    "codecs/Cargo.lock": "d58bc5be254d265bf66f67bc8dac8d383a9a533f7357615207b395d7b479f2dc",
+    "codecs/Cargo.toml": "9646291adea2b8a4ac3bb9b456750a323c0a8ce1427a6eb81c139f233a4b0399",
+    "codecs/src/lib.rs": "9c44c5f04b0e756a7746a76b8d90dbd30122fb2167c4f9004664fcb830f9d43b",
+    "config/benchmark.json": "64adb0d8603fd26829d99c2a1ed450521cfbab38dd911d3cadf48334a79045fc",
+    "config/model.json": "d0a6f7a9d8ff0460d12dc63b6fbd81ee90ebd68623056f28eaaf94c5e4bb8bfa",
+    "package-lock.json": "217ca9b4a06cdddc2d2b02f7e99141e36c9f59178d07ea17b110d852eb7fcfea",
+    "package.json": "417dc73996aa3b5b7666453d2b1214e22ede5b48e090b45f1eb3fa2dc7398484",
+    "scripts/build.mjs": "f83d0e4d50faee0e8621b793e263f83603c3aad54c976812ec051e930b04f7bc",
+    "scripts/check-repository.mjs": "4665a62168948c6a3292b7f4e4e88fd60d677c407b0e93a9e7c06fc2d426f0b5",
+    "scripts/compare.mjs": "4a19ae92188aea3aa7cb2d22c0348407090917c6e5e254b2e91cee181f2ff5c9",
+    "scripts/generate-test-fixtures.py": "25b99c82015d04a08ec0d2f9c44c73042860e7747e3cc8eae7acbe227d519b51",
+    "scripts/local-worker.mjs": "0add1be9903e3498706a8c7f354f0ca9d61f679a42118bf7623b46cfff00ecbb",
+    "scripts/memory-profile.mjs": "6ae669be6fe91831e2178a6aab9ef6d26876ee911783d788e2d45b33878cc7de",
+    "scripts/prepare-benchmark.mjs": "9872eceb669673f65e57d75b16aa59fa9b57fba3952e9d6e058dde94d107f1c3",
+    "scripts/prepare-benchmark.py": "0a3a451201c1b0ff6e68029641d4a5ddcafb2b25bb0ced971c57311fa264f50a",
+    "scripts/prepare-models.mjs": "b9dc685217ad6f50ebbc1de7f05077f36d44d2ebf9fb3cfb1f386262fba2a5da",
+    "scripts/reference.py": "83bd4ef615c34186b281fac59b544c3e817b302f9101d3f5d7797d3209ed7824",
+    "scripts/research-platform.py": "50834d33f62704f60fad7496c58bc606e700d28a9925b5e57ea3d1a8925b1817",
+    "scripts/run-benchmark.mjs": "5af3bc181bec4393312bc13a5008b85e82ce8340fa4b6bce509aa7d86ed48bc6",
+    "scripts/run-cloud-features.mjs": "cf9b761ac2affd8446b656c5c2b95f5ca4aeba2c01e22ecfb8eebf5a32057903",
+    "scripts/run-cloud.mjs": "a99553003daa9dbcabc603bc9945d6032fb74c8642098179e21faea671d4827f",
+    "scripts/run-features.mjs": "8de2bcf918a8eba8dcc1fbe08b7b6f6f9e6f78984bb1dace2af035679f7ef01b",
+    "scripts/run-local.mjs": "6491b793d005d8522cf88f43195855d779ae0aa5f277a41840d1b2ac732d1b86",
+    "scripts/run-stability.mjs": "ae0ff368603d27660a76ad8558733058ec49a843295dcad06b7b79d2862a57a0",
+    "scripts/speech-fixtures.mjs": "a15f0681d6d93d9858aa4c5d6ddf290210152b5e26768fca848e12360aab75d5",
+    "scripts/summarize.mjs": "f76a2eb166b52968cdb8ba0081dd177a284a06d22e2cf2ab9ad9a04786c2a717",
+    "src/audio.mjs": "78d4379952ac7aa46ce7b056cce6cf50294b7d9aae434a064e7867c1688caa39",
+    "src/codec-adapter.mjs": "9fafcab213cf06b80f900f135a69e9674c4ad412df9ac38917d7ed30da15908d",
+    "src/codecs.mjs": "a22f7aee30afb60932dfbfba7137d1cab02d78fc85cd7b7642c8a592fb3b9092",
+    "src/engine.mjs": "caceed9e8f60763df936ee26e2620535333d87b5d3c23dc2a1f835ff7ec9663e",
+    "src/errors.mjs": "ab77eb41e37f55579ea977c0fbbf660392814369102e0277b2637bba6e10c2fe",
+    "src/fbank.mjs": "aba113c60f75523b60fb5dd9bd56bb182c77a6023fe7811a1cbcdbc7779875a2",
+    "src/model-assets.mjs": "0db48b29577bdaa2f8f20a2ca349ea063312a25f71223832b5690b6e4023bc97",
+    "src/quota.mjs": "ae354d2726289978426abfe1ccc5d035ae7920ed13dafd502f972b6f0c7cfc82",
+    "src/realtime.mjs": "a682eafbed99697ea15ff4266f5da09f7522c48bfaa66ac37c6882970a846403",
+    "src/runtime.mjs": "50f5802a63309cdcb5980395688ed0225e3bc02a2fc54ee666c633bab32c8a86",
+    "src/stream.mjs": "ef4bd2eb0b011f1c1649cbedc2d49d777467fdc95e5ae955e58c842c55136343",
+    "src/text.mjs": "e87a67d726a0e770845aa767e04455d53467ef0ffaa566680c205a3ddc3c49e4",
+    "src/vad.mjs": "18018697c7e4b8b0459ffda04fe31702599dd20cbe32539faebc59dec164bec8",
+    "src/worker.mjs": "b31aa4a2555c534d120489ccdef15509f21b7df2552b6ffb0a67d965f0651761",
+    "wrangler.jsonc": "f1f65560cf1ba240edd9f81df01246072c4769c429b1ba113417a63b691a0843",
+    "examples/browser-client.mjs": "ca5d0e7037c9e9fc9d5f4a5ed16956faa21502a836e7f123190be041e6dd6157",
+    "test/browser-client.test.mjs": "1393a00937aaca5510726d38f152fab660da155f8936001ce0ffc4652dca4eb9",
+    "test/streaming.test.mjs": "d9722adfca7c9f4d6f8937ad16e568fb0ad72d3937af771dfdbe13eb54891838",
+    "scripts/check-cloud-resources.mjs": "e6c0f25e2b5c1c8eed6b8b0e8492a49c2a157f73535312f32a4fb1e2d7fd2f1d",
+    "scripts/run-realtime-endurance.mjs": "839fff02d2c755ee162513d399594f57d931f2607bb989c54bae25320a86b34f",
+    ".github/workflows/ci.yml": "98c5a3d72404f330498bc614c5f077a0e5cdd88a7dd1782411fbd6fdd12b497c"
+  },
+  "artifactHashes": {
+    "index.js": "13afb1772b94d826e37d1f8a02d0d64598df534facbf5b35469a07141009cb80",
+    "ort.wasm": "45eaee27761ad883742a8d4b8fce1538d60ce43b51adf1726fafccc59b8c1a15",
+    "codecs.wasm": "d1b6f3c37a39422166b17c36ea6a381640b2a191a29ffbb310039cfdbba70e7b"
+  },
+  "boundaries": [
+    "Punctuation is rule-based, VAD uses energy, timestamps are approximate token emissions.",
+    "Quality is a small pinned human-reference baseline, not production certification.",
+    "Platform peak is observed periodic telemetry for the audit interval; unsampled transients and arbitrary workloads are not proven."
+  ],
+  "cloudResourceMetrics": {
+    "source": "Cloudflare periodic DO metrics",
+    "peakIsolateMemoryBytes": 132766916,
+    "exceededMemoryErrors": 0,
+    "exceededCpuErrors": 0
+  },
+  "realtimeEndurance": {
+    "audioSeconds": 600,
+    "orderedSegments": 91,
+    "completeUtterances": 90,
+    "maxReferenceCharacterEdits": 1,
+    "recoveryStatus": 200
+  }
+}

@@ -1,40 +1,127 @@
 import { DurableObject } from 'cloudflare:workers';
 import { parseTranscription, MAX_BODY_BYTES } from './audio.mjs';
+import { decodeAudio } from './codecs.mjs';
 import { ApiError, errorResponse } from './errors.mjs';
-import { getEngine, transcribe } from './engine.mjs';
+import { getEngine, transcribe, StreamingTranscriber } from './engine.mjs';
 import { quotaSchema, consumeQuota } from './quota.mjs';
+import { formatTranscript } from './text.mjs';
+import { eventStream } from './stream.mjs';
+import { openRealtime } from './realtime.mjs';
 
-// One model and one in-flight inference per isolate; other DOs may share this heap.
+// One model and active request/session per isolate, including shared DO heaps.
 let busy = false;
 export class AsrEngine extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     quotaSchema(ctx.storage.sql);
+    this.tickets = new Map();
   }
   async fetch(request) {
     let held = false;
     try {
+      const url = new URL(request.url);
+      if (url.pathname === '/v1/audio/realtime/sessions') {
+        for (const [ticket, expiry] of this.tickets)
+          if (expiry < Date.now()) this.tickets.delete(ticket);
+        if (this.tickets.size >= 8)
+          throw new ApiError(429, 'Too many pending realtime tickets.', 'engine_busy');
+        consumeQuota(this.ctx, this.env);
+        const ticket = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+          b.toString(16).padStart(2, '0'),
+        ).join('');
+        this.tickets.set(ticket, Date.now() + 30000);
+        return Response.json(
+          { ticket, expires_in: 30 },
+          { headers: { 'Cache-Control': 'no-store' } },
+        );
+      }
+      if (url.searchParams.has('ticket')) {
+        const ticket = url.searchParams.get('ticket'),
+          expiry = this.tickets.get(ticket);
+        this.tickets.delete(ticket);
+        if (!expiry || expiry < Date.now())
+          throw new ApiError(401, 'Expired or invalid realtime ticket.', 'invalid_api_key');
+      }
       const attempt = consumeQuota(this.ctx, this.env);
       if (busy) throw new ApiError(429, 'Engine is busy.', 'engine_busy');
       busy = true;
       held = true;
-      const { samples, format } = await parseTranscription(request);
+      if (url.pathname === '/v1/audio/realtime') {
+        if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket')
+          throw new ApiError(426, 'Use a WebSocket upgrade.', 'upgrade_required');
+        const [client, server] = Object.values(new WebSocketPair());
+        openRealtime(server, {
+          createTranscriber: async (options, signal) =>
+            new StreamingTranscriber(await getEngine(this.env), options, signal),
+          reserve: () => consumeQuota(this.ctx, this.env),
+          release: () => {
+            busy = false;
+          },
+        });
+        held = false;
+        return new Response(null, { status: 101, webSocket: client });
+      }
+      const { samples, options, codecBytes } = await parseTranscription(request, decodeAudio);
       request.signal.throwIfAborted();
+      if (options.stream && !['json', 'verbose_json'].includes(options.format))
+        throw new ApiError(
+          400,
+          'stream requires json or verbose_json.',
+          'invalid_parameter',
+          'stream',
+        );
       const engine = await getEngine(this.env);
-      const result = await transcribe(engine, samples, request.signal);
       const headers = {
-        'Cache-Control': 'no-store',
-        'X-Wasm-Memory-Bytes': String(result.wasmBytes),
-        'X-Model-Load-Max-Chunk-Bytes': String(result.maxAssetChunkBytes),
+        'Cache-Control': 'no-store, no-transform',
         'X-Audio-Duration': String(samples.length / 16000),
-        'X-Inference-Chunks': String(result.chunks),
         'X-Daily-Attempt': String(attempt),
+        'X-Codec-Memory-Bytes': String(codecBytes),
       };
-      return format === 'text'
-        ? new Response(result.text, {
-            headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8' },
-          })
-        : Response.json({ text: result.text }, { headers });
+      if (options.stream) {
+        const controller = new AbortController();
+        const abort = () => controller.abort(request.signal.reason);
+        request.signal.addEventListener('abort', abort, { once: true });
+        if (request.signal.aborted) abort();
+        const stream = new StreamingTranscriber(engine, options, controller.signal);
+        async function* events() {
+          yield { type: 'transcription.started', duration: samples.length / 16000 };
+          for (let at = 0; at < samples.length; at += 3200)
+            for (const event of await stream.push(samples.subarray(at, at + 3200))) {
+              yield event;
+              // Yield to transport I/O; ORT promises alone only yield microtasks.
+              await new Promise((resolve) => setTimeout(resolve, 0));
+            }
+          for (const event of await stream.push(new Float32Array(), true)) yield event;
+        }
+        const body = eventStream(
+          events(),
+          () => {
+            stream.dispose();
+            request.signal.removeEventListener('abort', abort);
+            busy = false;
+          },
+          controller,
+        );
+        held = false;
+        return new Response(body, {
+          headers: {
+            ...headers,
+            'Content-Type': 'text/event-stream; charset=utf-8',
+            'Content-Encoding': 'identity',
+          },
+        });
+      }
+      const result = await transcribe(engine, samples, request.signal, options);
+      const formatted = formatTranscript(result, options.format);
+      return new Response(formatted.body, {
+        headers: {
+          ...headers,
+          'Content-Type': formatted.contentType,
+          'X-Wasm-Memory-Bytes': String(result.wasmBytes),
+          'X-Model-Load-Max-Chunk-Bytes': String(result.maxAssetChunkBytes),
+          'X-Inference-Chunks': String(result.chunks),
+        },
+      });
     } catch (error) {
       return errorResponse(error);
     } finally {
@@ -42,34 +129,79 @@ export class AsrEngine extends DurableObject {
     }
   }
 }
-
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname === '/health' && request.method === 'GET')
-      return Response.json({
-        status: 'ok',
-        experimental: true,
-        model: 'zipformer-zh',
-        max_audio_seconds: 15,
-      });
-    if (!env.ASR_API_KEY)
-      return errorResponse(new ApiError(503, 'API key is not configured.', 'configuration_error'));
+async function route(request, env) {
+  const url = new URL(request.url);
+  if (url.pathname === '/health' && request.method === 'GET')
+    return Response.json({
+      status: 'ok',
+      experimental: true,
+      model: 'zipformer-zh',
+      max_audio_seconds: 60,
+      realtime: true,
+      max_realtime_audio_seconds: 600,
+    });
+  if (!env.ASR_API_KEY)
+    return errorResponse(new ApiError(503, 'API key is not configured.', 'configuration_error'));
+  const ticketAuth =
+    url.pathname === '/v1/audio/realtime' &&
+    request.method === 'GET' &&
+    url.searchParams.has('ticket');
+  if (!ticketAuth) {
     const auth = request.headers.get('Authorization') ?? '',
       expected = 'Bearer ' + env.ASR_API_KEY;
     let different = auth.length ^ expected.length;
     for (let i = 0; i < expected.length; i++)
       different |= (auth.charCodeAt(i) || 0) ^ expected.charCodeAt(i);
     if (different) return errorResponse(new ApiError(401, 'Invalid API key.', 'invalid_api_key'));
-    if (url.pathname !== '/v1/audio/transcriptions')
-      return errorResponse(new ApiError(404, 'Unknown endpoint.', 'not_found'));
-    if (request.method !== 'POST')
-      return errorResponse(new ApiError(405, 'Method not allowed.', 'method_not_allowed'), {
-        Allow: 'POST',
+  }
+  if (
+    !['/v1/audio/transcriptions', '/v1/audio/realtime', '/v1/audio/realtime/sessions'].includes(
+      url.pathname,
+    )
+  )
+    return errorResponse(new ApiError(404, 'Unknown endpoint.', 'not_found'));
+  const method = url.pathname === '/v1/audio/realtime' ? 'GET' : 'POST';
+  if (request.method !== method)
+    return errorResponse(new ApiError(405, 'Method not allowed.', 'method_not_allowed'), {
+      Allow: method,
+    });
+  if (
+    [...url.searchParams.keys()].some((k) => k !== 'ticket') ||
+    (url.searchParams.has('ticket') && !ticketAuth)
+  )
+    return errorResponse(new ApiError(400, 'Unknown query parameter.', 'invalid_parameter'));
+  const length = request.headers.get('Content-Length');
+  if (length !== null && (!/^\d+$/.test(length) || Number(length) > MAX_BODY_BYTES))
+    return errorResponse(new ApiError(413, 'Request is too large.', 'audio_too_large', 'file'));
+  return env.ASR.getByName('zipformer-zh-v1').fetch(request);
+}
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get('Origin'),
+      allowed = (env.CORS_ORIGINS ?? '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .includes(origin);
+    if (request.method === 'OPTIONS') {
+      if (!allowed)
+        return errorResponse(new ApiError(403, 'Origin is not allowed.', 'origin_not_allowed'));
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Origin': origin,
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+          'Access-Control-Max-Age': '600',
+          Vary: 'Origin',
+        },
       });
-    const length = request.headers.get('Content-Length');
-    if (length !== null && (!/^\d+$/.test(length) || Number(length) > MAX_BODY_BYTES))
-      return errorResponse(new ApiError(413, 'Request is too large.', 'audio_too_large', 'file'));
-    return env.ASR.getByName('zipformer-zh-v1').fetch(request);
+    }
+    const response = await route(request, env);
+    if (!allowed || response.status === 101) return response;
+    const headers = new Headers(response.headers);
+    headers.set('Access-Control-Allow-Origin', origin);
+    headers.append('Vary', 'Origin');
+    return new Response(response.body, { status: response.status, headers });
   },
 };

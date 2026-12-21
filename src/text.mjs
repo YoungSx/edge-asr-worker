@@ -1,0 +1,180 @@
+import { ApiError } from './errors.mjs';
+
+export function parseOptions(values) {
+  const format = values.response_format ?? 'json';
+  if (!['json', 'text', 'verbose_json', 'srt', 'vtt'].includes(format))
+    throw new ApiError(400, 'Unsupported response_format.', 'invalid_parameter', 'response_format');
+  const boolean = (name, fallback) => {
+    const value = values[name];
+    if (value === undefined) return fallback;
+    if (value === true || value === 'true') return true;
+    if (value === false || value === 'false') return false;
+    throw new ApiError(400, `${name} must be true or false.`, 'invalid_parameter', name);
+  };
+  let hotwords = values.hotwords ?? [];
+  if (typeof hotwords === 'string') {
+    try {
+      hotwords = JSON.parse(hotwords);
+    } catch {
+      throw new ApiError(400, 'hotwords must be a JSON array.', 'invalid_parameter', 'hotwords');
+    }
+  }
+  if (
+    !Array.isArray(hotwords) ||
+    hotwords.length > 32 ||
+    hotwords.some((w) => typeof w !== 'string' || !w.length || w.length > 32) ||
+    hotwords.join('').length > 256
+  )
+    throw new ApiError(
+      400,
+      'Use at most 32 hotwords, each 1–32 characters, total 256.',
+      'invalid_parameter',
+      'hotwords',
+    );
+  const prompt = values.prompt ?? '';
+  if (typeof prompt !== 'string' || prompt.length > 256)
+    throw new ApiError(400, 'prompt may not exceed 256 characters.', 'invalid_parameter', 'prompt');
+  // Context vocabulary only; this model does not follow natural-language instructions.
+  hotwords = [
+    ...new Set([
+      ...hotwords,
+      ...prompt
+        .split(/[\s，,。；;]+/u)
+        .filter((w) => w.length >= 2)
+        .map((w) => w.slice(0, 32)),
+    ]),
+  ].slice(0, 32);
+  if (hotwords.join('').length > 256)
+    throw new ApiError(
+      400,
+      'Combined hotwords and prompt exceed 256 characters.',
+      'invalid_parameter',
+      'hotwords',
+    );
+  const score = Number(values.hotword_score ?? 1.5);
+  if (!Number.isFinite(score) || score < 0 || score > 3)
+    throw new ApiError(
+      400,
+      'hotword_score must be between 0 and 3.',
+      'invalid_parameter',
+      'hotword_score',
+    );
+  return {
+    format,
+    hotwords,
+    hotwordScore: score,
+    punctuation: boolean('punctuation', false),
+    vad: boolean('vad', false),
+    stream: boolean('stream', false),
+  };
+}
+
+export class HotwordBias {
+  constructor(tokens, words = [], score = 1.5) {
+    this.score = score;
+    const vocabulary = tokens
+      .map((token, id) => [token.replaceAll('▁', ' '), id])
+      .filter(([token, id]) => id > 2 && token && !token.startsWith('<'))
+      .sort((a, b) => b[0].length - a[0].length);
+    this.phrases = words.map((word) => {
+      const ids = [];
+      let remaining = word;
+      while (remaining) {
+        const found = vocabulary.find(([token]) => remaining.startsWith(token));
+        if (!found)
+          throw new ApiError(
+            400,
+            'A hotword is outside the model vocabulary.',
+            'invalid_parameter',
+            'hotwords',
+          );
+        ids.push(found[1]);
+        remaining = remaining.slice(found[0].length);
+      }
+      return ids;
+    });
+  }
+  next(history) {
+    const scores = new Map();
+    for (const phrase of this.phrases) {
+      for (let prefix = 0; prefix < phrase.length; prefix++) {
+        if (prefix > history.length) break;
+        if (
+          prefix &&
+          !phrase.slice(0, prefix).every((id, i) => id === history[history.length - prefix + i])
+        )
+          continue;
+        scores.set(
+          phrase[prefix],
+          Math.max(scores.get(phrase[prefix]) ?? 0, this.score * (prefix === 0 ? 0.25 : 1)),
+        );
+      }
+    }
+    return scores;
+  }
+}
+export function punctuate(text) {
+  if (!text) return '';
+  const body = text.replace(/([\p{Script=Han}])(?=但是|不过|因此|然后|首先|其次|最后)/gu, '$1，');
+  return /[。！？!?]$/u.test(body)
+    ? body
+    : body +
+        (/吗$/u.test(body) || /(?:多少|什么|怎么|哪|是否|能否|有没有|可不可以).*呢$/u.test(body)
+          ? '？'
+          : '。');
+}
+const clock = (seconds, separator) => {
+  const ms = Math.max(0, Math.round(seconds * 1000));
+  return `${String(Math.floor(ms / 3600000)).padStart(2, '0')}:${String(Math.floor(ms / 60000) % 60).padStart(2, '0')}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}${separator}${String(ms % 1000).padStart(3, '0')}`;
+};
+export function captions(result) {
+  const cues = [];
+  for (const segment of result.segments) {
+    for (let at = 0; at < segment.words.length; at += 24) {
+      const words = segment.words.slice(at, at + 24);
+      const start = Math.min(words[0].start, Math.max(0, result.duration - 0.04));
+      cues.push({
+        start,
+        end: Math.min(result.duration, Math.max(start + 0.04, words.at(-1).end)),
+        text: words
+          .map((w) => w.word)
+          .join('')
+          .trim(),
+      });
+    }
+  }
+  if (result.punctuation) for (const cue of cues) cue.text = punctuate(cue.text);
+  return cues;
+}
+export function formatTranscript(result, format) {
+  if (format === 'json')
+    return {
+      body: JSON.stringify({ text: result.text }),
+      contentType: 'application/json; charset=utf-8',
+    };
+  if (format === 'verbose_json')
+    return {
+      body: JSON.stringify({
+        text: result.text,
+        language: 'zh',
+        duration: result.duration,
+        segments: result.segments,
+        timestamp_kind: 'token_emission',
+        punctuation_mode: result.punctuation ? 'rule_based' : 'none',
+      }),
+      contentType: 'application/json; charset=utf-8',
+    };
+  if (format === 'text') return { body: result.text, contentType: 'text/plain; charset=utf-8' };
+  const sep = format === 'srt' ? ',' : '.';
+  const body = captions(result)
+    .map(
+      (cue, i) =>
+        `${format === 'srt' ? i + 1 + '\n' : ''}${clock(cue.start, sep)} --> ${clock(cue.end, sep)}\n${cue.text}\n`,
+    )
+    .join('\n');
+  return {
+    body: (format === 'vtt' ? 'WEBVTT\n\n' : '') + body,
+    contentType:
+      format === 'vtt' ? 'text/vtt; charset=utf-8' : 'application/x-subrip; charset=utf-8',
+  };
+}

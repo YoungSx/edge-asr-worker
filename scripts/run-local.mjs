@@ -13,6 +13,7 @@ const mf = new Miniflare(
     modules: [
       { type: 'ESModule', path: path.join(root, 'build/index.js') },
       { type: 'CompiledWasm', path: path.join(root, 'build/ort.wasm') },
+      { type: 'CompiledWasm', path: path.join(root, 'build/codecs.wasm') },
     ],
     modulesRoot: path.join(root, 'build'),
     compatibilityDate: '2026-12-16',

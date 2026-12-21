@@ -1,48 +1,51 @@
 # Architecture
 
-The application keeps ordinary Worker CPU work small and runs all model computation in a SQLite-backed Durable Object.
+The ordinary Worker performs authentication, origin handling, size checks and routing. All multipart parsing, audio decoding and model inference run in a SQLite Durable Object.
 
 ```mermaid
 flowchart LR
-  Client[Authenticated audio upload] --> Worker[Worker: auth and routing]
-  Worker --> DO[SQLite DO: quota and audio validation]
-  DO --> Features[Fbank and bounded transducer chunks]
-  Features --> Runtime[Single-threaded ORT WASM]
-  Assets[Static Assets: pinned model parts] --> Runtime
-  Runtime --> Result[JSON or text transcript]
+  File[Authenticated file upload] --> Worker[Worker: auth, CORS, routing]
+  PCM[Realtime PCM and acknowledgements] <--> Worker
+  Worker <--> DO[SQLite DO: budget and active-session guard]
+  DO --> Codec[Bounded audio codec WASM]
+  DO <--> Features[Incremental Fbank and energy VAD]
+  Codec --> Features
+  Features <--> Runtime[Cached single-threaded ORT WASM]
+  Assets[Pinned Static Assets] --> Runtime
+  Runtime --> Results[Partial/final text, emission times, subtitles]
+  Results --> DO
 ```
 
-## Code layout
+## Runtime lifecycle
 
-| Path                   | Responsibility                                            |
-| ---------------------- | --------------------------------------------------------- |
-| `src/worker.mjs`       | HTTP routing, Bearer authentication, DO coordination      |
-| `src/audio.mjs`        | Bounded multipart reading and strict WAV/PCM16 decoding   |
-| `src/errors.mjs`       | Structured API errors and retry hints                     |
-| `src/quota.mjs`        | Persisted UTC daily attempts and duration reservations    |
-| `src/fbank.mjs`        | Kaldi-compatible 80-bin feature extraction                |
-| `src/engine.mjs`       | Model initialization, per-request state, greedy decoding  |
-| `src/model-assets.mjs` | Stream model parts directly into preallocated WASM memory |
-| `src/runtime.mjs`      | Pinned ONNX Runtime ABI and memory measurement            |
-| `config/model.json`    | Immutable model revision, file sizes, and SHA256          |
-| `scripts/build.mjs`    | Precompiled WASM loader adapter and bundle generation     |
+ORT 1.23.2 is statically imported as a `CompiledWasm` module. Checked loader substitutions disable the Node pthread bootstrap and cap imported linear memory at 96 MiB. SIMD is enabled, thread count is one, and GPU/proxy backends are disabled. The upstream ABI still uses shared linear memory; no pthread or Web Worker starts.
 
-## Runtime and model loading
+Model files are host-verified against SHA256. The DO loads asset parts directly into preallocated ORT memory using bounded readers, without a complete JS model buffer or virtual filesystem. ORT still allocates parsing and inference storage.
 
-The runtime uses `onnxruntime-web@1.23.2`. Internal module imports and two checked JavaScript substitutions are deliberately version-specific: disable the Node pthread bootstrap and reduce the WASM memory maximum to 1,536 pages, or 96 MiB. Upstream changes cause the adapter to fail loudly instead of silently applying a partial patch.
+Symphonia audio decoding is compiled from locked Rust dependencies into a second precompiled module, capped at 16 MiB. It imports no filesystem, threads or network functions. Its packet decoder downmixes one/two channels and applies a bounded windowed-sinc resampler to 16 kHz. MP3 gapless information and simple M4A edit-list priming are handled. The canonical PCM16 WAV path retains strict RIFF validation and bypasses this module.
 
-WASM is statically imported as a `CompiledWasm` module. No executable binary is fetched or compiled at runtime. SIMD is enabled, thread count is one, and proxy/GPU backends are disabled. The upstream precompiled WASM ABI still uses shared linear memory; no pthread or Web Worker is started.
+Cargo artifacts live in ignored `research/codec-target`, outside the deployable `build` directory; only `index.js`, `ort.wasm` and `codecs.wasm` are deployable modules. This prevents cached crate binaries from being uploaded through Wrangler's module rules.
 
-The host verifies original model files and 16 MiB asset parts against the checked-in manifest. Inside the DO, each file is preallocated with `_malloc`; Static Assets stream chunks are written to the current `HEAPU8` view. ORT receives a view into its own heap, avoiding a complete JS model buffer and a virtual-file-system copy. ORT's internal parsing and inference allocations still consume memory.
+## Incremental inference
 
-Model sessions are cached once per isolate. An isolate-level busy guard prevents overlapping inference or multiple model loads, including when multiple DOs share the isolate. Each transcription initializes fresh acoustic caches and token history, then disposes temporary tensors. SQLite stores only quota state; the service does not persist uploaded audio or transcripts.
+`StreamingFbank` emits ready 25 ms frames with 10 ms shift, retaining only the next window's samples. It appends 0.3 seconds of silence once at utterance EOS. `StreamingDecoder` consumes 39 feature frames at stride 32 and keeps acoustic caches, decoder context and token history across packets. Temporary tensors are disposed after every inference; all per-session tensors are disposed on endpoint, completion, cancellation or error.
 
-## Resource bounds
+`StreamingTranscriber` optionally adds energy VAD with 200 ms pre-roll and 600 ms hangover. It emits cumulative partials and completed segments, rebuilding acoustic state at detected utterance boundaries. Continuous speech does not reset merely because a packet or 15-second boundary has passed. Long recordings are stitched from completed segments in order.
 
-The input is at most 15 seconds of mono 16 kHz PCM16. Feature extraction adds 0.3 seconds of trailing silence. Encoder chunks contain 39 feature frames with a stride of 32; greedy decoding is bounded by the resulting encoder frames.
+Hotwords supply bounded vocabulary-path logit biases; they do not post-replace arbitrary text. Rule punctuation is optional. Token emission times derive from model chunk/frame positions, are clamped to audio duration, and are approximate. SRT/VTT group those emissions into bounded cues.
 
-Upload reading has a 10-second deadline and model asset loading has a 15-second deadline. Their timers are cleared after completion. JavaScript timers cannot preempt synchronous WASM; the platform enforces its CPU limit. The application does not raise the default DO CPU limit.
+## Transport and cleanup
 
-The 96 MiB cap applies to WASM alone. Cloudflare's 128 MB isolate limit also includes JavaScript and other resources. A successful memory-bounded fixture is evidence for that fixture, not a guarantee for all workloads or an account-plan verification.
+HTTP file processing waits for the bounded upload, then returns a completed result or a pull-driven SSE generator. SSE has explicit done/error events and cancellation cleanup. Raw connection EOF never substitutes for completion.
 
-`DAILY_ATTEMPTS` defaults to 100, and `DAILY_RESERVED_SECONDS` defaults to 6,000. One attempt reserves 60 seconds before body reading. This intentionally leaves substantial headroom under the documented Free duration allocation, but does not include other services or all account-level requests.
+Realtime uses standard WebSockets and binary PCM16. The client waits for readiness and one audio acknowledgement before the next frame. The server bounds control size, PCM message size, queued input, output buffering, idle time, total wall time and audio duration. Cancellation bypasses the audio queue, but resource disposal waits until pending inference yields and settles. The isolate-level active guard is then released exactly once.
+
+Standard WebSockets keep acoustic state resident and prevent hibernation. This consumes active duration and is capped to ten minutes. Short-lived browser tickets are single-use and ephemeral; they may expire on DO eviction. The service does not persist uploaded audio, transcripts or acoustic state.
+
+## Budgets and measurement
+
+SQLite stores a single UTC-day budget row. A reservation is 60 seconds and occurs before parsing; failed/busy attempts count. Realtime reserves additional minutes based on the greater of received audio and elapsed wall time. Default service budgets are below documented Free allocations, but do not account for other services on the account.
+
+The model and active session guard are shared across DOs in an isolate. The implementation allows one active request/session at a time and retains one model cache. It does not increase the platform CPU configuration. JavaScript timers/cancellation cannot preempt synchronous WASM; checks occur between model calls.
+
+ORT/codec byte headers measure their own linear memories. The stability harness separately samples CDP V8 heap, embedder heap and backing stores, adds shared ORT memory and a compiled-artifact allowance, and records the accounting boundary. The local accounting is not platform telemetry. The separate `check:cloud:resources` script reads Cloudflare's periodic DO isolate-memory peak and CPU/memory-limit counters for the audited namespace/object and interval; unsampled transients and other workloads remain outside its scope. Actual cloud acceptance covers bounded inputs, repeat calls, realtime, cancellation and recovery without resource-limit errors.

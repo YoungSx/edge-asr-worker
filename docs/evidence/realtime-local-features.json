@@ -1,0 +1,84 @@
+[
+  {
+    "id": "cors-auth",
+    "preflight": 204,
+    "denied": 403,
+    "unauthorized": 401
+  },
+  {
+    "id": "verbose_json",
+    "status": 200
+  },
+  {
+    "id": "srt",
+    "status": 200
+  },
+  {
+    "id": "vtt",
+    "status": 200
+  },
+  {
+    "id": "punctuation",
+    "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢。"
+  },
+  {
+    "id": "mp3",
+    "status": 200,
+    "codecBytes": 3342336,
+    "rmse": 0.000060522893738890215,
+    "nativeCharacterDistance": 1,
+    "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+  },
+  {
+    "id": "m4a",
+    "status": 200,
+    "codecBytes": 3342336,
+    "rmse": 0.00013631937491178535,
+    "nativeCharacterDistance": 0,
+    "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+  },
+  {
+    "id": "ogg",
+    "status": 200,
+    "codecBytes": 3342336,
+    "rmse": 0.0001515040575114714,
+    "nativeCharacterDistance": 1,
+    "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢"
+  },
+  {
+    "id": "wav",
+    "status": 200,
+    "codecBytes": 5308416,
+    "rmse": 0.00015123227970551613,
+    "nativeCharacterDistance": 0,
+    "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+  },
+  {
+    "id": "sse",
+    "reads": 16
+  },
+  {
+    "id": "sse-cancel-recovery",
+    "passed": true
+  },
+  {
+    "id": "long-vad",
+    "duration": 32,
+    "segments": 2,
+    "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是如果对我的研究感兴趣呢对我做了介绍说的是呢如果对我做了介绍啊我想说的是呢大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是呢如果对我的研究感兴趣呢对我做了介绍那么我想说的大家如果对我"
+  },
+  {
+    "id": "vad-silence",
+    "text": ""
+  },
+  {
+    "id": "hotword",
+    "text": "重点呢想谈三个问题首先呢就是这一轮全球金融动荡的表现"
+  },
+  {
+    "id": "websocket",
+    "events": 45,
+    "partialBeforeEnd": true,
+    "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+  }
+]

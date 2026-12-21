@@ -1,0 +1,54 @@
+{
+  "checkedUtc": "2026-12-21T19:58:11.097Z",
+  "source": "Cloudflare GraphQL durableObjectsPeriodicGroups.max.memoryUsageBytes",
+  "metricDescription": "Maximum isolate memory usage reported by Durable Object periodic metrics - bytes",
+  "scope": {
+    "start": "2026-12-21T19:24:00Z",
+    "end": "2026-12-21T19:28:00Z",
+    "namespaceCount": 1,
+    "objectCount": 1
+  },
+  "peakIsolateMemoryBytes": 132766916,
+  "peakIsolateMemoryMiB": 126.61639785766602,
+  "exceededMemoryErrors": 0,
+  "exceededCpuErrors": 0,
+  "records": [
+    {
+      "minute": "2026-12-21T19:24:00Z",
+      "measurements": 2,
+      "peakIsolateMemoryBytes": 104834072,
+      "maxActiveWebSockets": 0,
+      "exceededCpuErrors": 0,
+      "exceededMemoryErrors": 0
+    },
+    {
+      "minute": "2026-12-21T19:25:00Z",
+      "measurements": 1,
+      "peakIsolateMemoryBytes": 99773870,
+      "maxActiveWebSockets": 0,
+      "exceededCpuErrors": 0,
+      "exceededMemoryErrors": 0
+    },
+    {
+      "minute": "2026-12-21T19:26:00Z",
+      "measurements": 1,
+      "peakIsolateMemoryBytes": 132766916,
+      "maxActiveWebSockets": 1,
+      "exceededCpuErrors": 0,
+      "exceededMemoryErrors": 0
+    },
+    {
+      "minute": "2026-12-21T19:27:00Z",
+      "measurements": 2,
+      "peakIsolateMemoryBytes": 132766916,
+      "maxActiveWebSockets": 0,
+      "exceededCpuErrors": 0,
+      "exceededMemoryErrors": 0
+    }
+  ],
+  "limitations": [
+    "Observed periodic platform peak in the selected audit interval; unsampled transients are not measured.",
+    "Scope follows DO namespaces/objects used by this Worker; periodic metrics do not expose script versions.",
+    "Use a period in which the deployed source and runtime artifacts are known and unchanged."
+  ]
+}
