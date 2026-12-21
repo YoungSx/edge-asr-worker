@@ -1,0 +1,13 @@
+{
+  "checkedUtc": "2026-12-21T20:09:55.823Z",
+  "audioSeconds": 600,
+  "wallSeconds": 70.022903649,
+  "segments": 91,
+  "completeUtterances": 90,
+  "maxReferenceCharacterEdits": 1,
+  "partialEvents": 478,
+  "wasmBytes": 75890688,
+  "orderedTimeline": true,
+  "recoveryStatus": 200,
+  "scope": "Actual workerd WebSocket and model inference; audio sent faster than realtime. The 600-second wall timer is separately tested with the protocol clock."
+}

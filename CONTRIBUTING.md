@@ -48,3 +48,15 @@ npm test
 ```
 
 Keep source changes focused. Include model-backed verification when runtime, loading, inference, or model parameters change. Do not describe WASM memory measurements as total isolate memory, native transcript agreement as CER, or successful deployment as confirmed Free-plan account validation.
+
+## Realtime and codec changes
+
+Full builds require `rustup target add wasm32-unknown-unknown`. Run `cargo fmt --manifest-path codecs/Cargo.toml -- --check`, `npm run test:features` and `npm run test:stability` after transport, codec or inference lifecycle changes. Feature tests use host FFmpeg as an independent PCM reference, real workerd WebSocketPair processing and the pinned Chinese samples. CI includes these checks without cloud credentials.
+
+Cargo's locked build artifacts belong under ignored `research/codec-target`; do not move them into `build`, where Wrangler discovers deployable WASM modules. Keep codec imports empty and preserve the memory cap.
+
+`npm run prepare:benchmark && npm run benchmark` evaluates pinned FLEURS human references, noise and silence. Do not silently alter fixtures or reference strings to improve CER. Optional restricted accent research remains local; public evidence must not redistribute its audio/transcripts. Always distinguish local sampled resource accounting from Cloudflare periodic isolate-memory telemetry. Use `npm run check:cloud:resources` with private environment credentials and a bounded audit interval to verify observed platform memory and limit-error counters.
+
+Both realtime and SSE clients require `transcription.done`. Cancellation, errors, premature EOF and disconnected sessions must not be presented as successful transcripts. Changes must preserve exactly-once session cleanup and a bounded audio acknowledgement queue.
+
+`npm run test:endurance` validates a real 600-second workerd WebSocket session, repeated reference utterances, ordered segment timestamps, stable WASM memory and post-session recovery. It is included in CI; audio is sent faster than realtime to keep host validation bounded.

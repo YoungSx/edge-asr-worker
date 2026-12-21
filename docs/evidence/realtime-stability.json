@@ -1,0 +1,71 @@
+[
+  {
+    "id": "sixty-second-boundary",
+    "passed": true
+  },
+  {
+    "id": "repeat-and-memory",
+    "calls": 12,
+    "wasmReadings": [
+      75890688,
+      75890688,
+      75890688,
+      75890688,
+      75890688,
+      75890688,
+      75890688,
+      75890688,
+      75890688,
+      75890688,
+      75890688,
+      75890688
+    ],
+    "snapshots": [
+      {
+        "usedSize": 6478516,
+        "totalSize": 13340672,
+        "embedderHeapUsedSize": 132352,
+        "backingStorageSize": 8702792
+      },
+      {
+        "usedSize": 5244192,
+        "totalSize": 13340672,
+        "embedderHeapUsedSize": 132352,
+        "backingStorageSize": 6893710
+      },
+      {
+        "usedSize": 5274868,
+        "totalSize": 13340672,
+        "embedderHeapUsedSize": 132352,
+        "backingStorageSize": 9854850
+      }
+    ],
+    "memory": {
+      "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+      "samples": 45,
+      "peak": {
+        "allocated": 32477510,
+        "usedSize": 5365328,
+        "totalSize": 13340672,
+        "embedderHeapUsedSize": 70424,
+        "backingStorageSize": 19066414
+      },
+      "sharedWasmBytes": 75890688,
+      "compiledBytes": 12740944,
+      "accountedMemoryBytes": 121109142,
+      "limitations": [
+        "Shared WASM is omitted by backingStorageSize and added separately.",
+        "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+        "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+      ]
+    }
+  },
+  {
+    "id": "concurrent-reject-cancel-recovery",
+    "passed": true
+  },
+  {
+    "id": "single-use-ticket",
+    "passed": true
+  }
+]

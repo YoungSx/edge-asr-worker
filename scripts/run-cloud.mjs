@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { decodeWav } from '../src/audio.mjs';
+import { MAX_BODY_BYTES, decodeWav } from '../src/audio.mjs';
 import { characterDistance } from './compare.mjs';
 import { speechFixtures, prepareSpeechFixtures } from './speech-fixtures.mjs';
 const base = process.argv[2] ?? process.env.ASR_BASE_URL;
@@ -92,7 +92,7 @@ const pcm = new Uint8Array(samples.length * 2);
 const dv = new DataView(pcm.buffer);
 for (let i = 0; i < samples.length; i++) dv.setInt16(i * 2, Math.round(samples[i] * 32768), true);
 await upload('raw-pcm', pcm, '0.pcm', fixture.text);
-await upload('audio-too-long', new Uint8Array(480002), 'long.pcm', undefined, 'json', 400);
+await upload('audio-too-long', new Uint8Array(1920002), 'long.pcm', undefined, 'json', 400);
 await upload('invalid-wav', new Uint8Array(100), 'bad.wav', undefined, 'json', 400);
 await request(
   'oversize-stream',
@@ -100,7 +100,7 @@ await request(
   {
     method: 'POST',
     headers: { ...authorization, 'Content-Type': 'application/octet-stream' },
-    body: new Uint8Array(600000),
+    body: new Uint8Array(MAX_BODY_BYTES + 1),
   },
   413,
 );

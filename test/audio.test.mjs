@@ -17,7 +17,7 @@ test('WAV rejects malformed RIFF, unsupported rate, and truncation', async () =>
   const wrong = bytes.slice();
   new DataView(wrong.buffer).setUint32(24, 44100, true);
   assert.throws(() => decodeWav(wrong), /16 kHz/);
-  assert.throws(() => decodePcm(new Uint8Array(480002)), /15 seconds/);
+  assert.throws(() => decodePcm(new Uint8Array(1920002)), /60 seconds/);
   assert.throws(() => decodePcm(new Uint8Array(3)), /complete samples/);
 });
 test('unknown-length upload enforces the actual streamed body size', async () => {
@@ -87,7 +87,7 @@ test('multipart API validates supported fields and rejects duplicate or unsuppor
   repeated.append('model', 'zipformer-zh');
   await assert.rejects(parse(repeated), /repeated parameter/);
   const unsupported = form();
-  unsupported.set('prompt', 'example');
+  unsupported.set('unknown', 'example');
   await assert.rejects(parse(unsupported), /Unknown/);
   const model = form();
   model.set('model', 'whisper-1');

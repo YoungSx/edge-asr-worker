@@ -18,20 +18,22 @@ export function errorResponse(error, extraHeaders = {}) {
         ? String(Math.max(1, Math.ceil((tomorrow - now.getTime()) / 1000)))
         : '1';
   }
-  return Response.json(
-    {
-      error: {
-        message: known ? error.message : 'Inference failed.',
-        type:
-          status === 429
-            ? 'rate_limit_error'
-            : status >= 500
-              ? 'server_error'
-              : 'invalid_request_error',
-        param: known ? error.param : null,
-        code: known ? error.code : 'inference_error',
-      },
+  return Response.json(errorBody(error), { status, headers });
+}
+export function errorBody(error) {
+  const known = error instanceof ApiError;
+  const status = known ? error.status : 500;
+  return {
+    error: {
+      message: known ? error.message : 'Inference failed.',
+      type:
+        status === 429
+          ? 'rate_limit_error'
+          : status >= 500
+            ? 'server_error'
+            : 'invalid_request_error',
+      param: known ? error.param : null,
+      code: known ? error.code : 'inference_error',
     },
-    { status, headers },
-  );
+  };
 }

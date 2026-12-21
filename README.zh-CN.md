@@ -2,27 +2,28 @@
 
 [English](README.md)
 
-纯自托管中文语音转文字：SQLite Durable Object 内运行单线程 WASM 推理，Cloudflare Static Assets 托管模型，对外提供 OpenAI 风格的 `POST /v1/audio/transcriptions` 接口。
+自托管中文语音转文字：SQLite Durable Object 内运行单线程 ONNX/WASM，Cloudflare Static Assets 托管固定版本模型。提供文件转写、SSE 增量文字和 WebSocket 实时音频/字幕接口，不依赖 Workers AI、GPU、外部 STT API 或 R2。
 
-不依赖 Workers AI、GPU 服务器、外部 STT API 或 R2。当前使用中文 Zipformer 14M int8 transducer，模型文件合计 **24.13 MiB**。
+实时接口支持**边说、边上传、边识别、边返回文字**，持续保留音频特征、声学缓存及解码状态；具有确认消息、背压、取消、尾帧刷新、自动断句和会话资源释放。客户端必须收到 `transcription.done` 才能接受完整结果。
 
-项目仍处于实验阶段。原始云端验证通过了 13 项 HTTP 检查，包含 15 秒语音和静音；WASM 内存高水位为 **72.375 MiB**。明确 Free 套餐账号验收、整个 isolate 总内存峰值和中文 CER 基准仍未完成，详见[验证说明](docs/validation.md)。
+当前模型为中文 Zipformer 14M int8，权重 **24.13 MiB**。项目仍为实验性服务：标点采用规则恢复，时间戳为 token 发射时间，VAD 为能量检测。质量、性能和内存证据及其边界见[验证说明](docs/validation.md)。
 
 ## 本地运行
 
-需要 Node.js 24。普通单元测试可以离线执行，不需要 Python、模型文件或 Cloudflare 凭据。
+需要 Node.js 24；完整构建还需要 Rust 和 `wasm32-unknown-unknown` target。离线单元测试不需要模型或 Cloudflare 凭据。多格式验收使用主机 FFmpeg 作为独立参考，服务端不使用 FFmpeg。
 
 ```bash
 npm ci
 npm test
+rustup target add wasm32-unknown-unknown
 npm run prepare:models
 npm run build
 npm run test:local
+npm run test:features
+npm run test:stability
 ```
 
-模型准备脚本下载固定的上游版本，逐个校验文件及分片 SHA256，生成不入 Git 的 `models/` 目录。真实中文测试音频在测试时下载，不随源码再分发。
-
-模型推理测试使用 Miniflare/workerd。Python/Kaldi 原生参考重建是可选的维护流程，见[贡献说明](CONTRIBUTING.md)。
+模型和测试音频在准备时下载、逐文件校验 SHA256，不随源码再分发。音频解码 WASM 从锁定的 Symphonia 依赖构建，只编译所需格式，没有文件系统、线程或网络导入。
 
 ## 部署
 
@@ -33,48 +34,73 @@ npm run deploy
 npx wrangler secret put ASR_API_KEY --config wrangler.jsonc
 ```
 
-配置已包含 SQLite DO 迁移及 Static Assets 绑定，构建不会重写部署配置。按提示设置较长的随机私有 API 密钥。转写请求必须 Bearer 鉴权；`/health` 仅提供公开的存活信息。
+按提示设置较长的随机私有 API 密钥。转写和实时会话需要 Bearer 鉴权，`/health` 仅提供存活信息。配置已包含 SQLite DO 迁移和模型资产绑定。
 
-本地使用 Wrangler 时，将 `.dev.vars.example` 复制为 `.dev.vars` 并替换示例值。私有配置、密钥、模型及测试输出均已排除出 Git。
+浏览器跨域调用时，将 `CORS_ORIGINS` 设为允许的 origin，以逗号分隔；默认不开启跨域。浏览器可通过已鉴权的服务端申请 30 秒、单次使用的 WebSocket 票据，避免在 URL 中放长期 API 密钥。
 
-## 调用
+## 文件转写
 
-将 Wrangler 输出的 HTTPS origin 设置为 `ASR_BASE_URL`，将配置的密钥设置为 `ASR_API_KEY`：
+将部署的 HTTPS origin 和密钥设置为 `ASR_BASE_URL`、`ASR_API_KEY`：
 
 ```bash
-curl --fail-with-body --max-time 45 \
+curl --fail-with-body --max-time 60 \
   "$ASR_BASE_URL/v1/audio/transcriptions" \
   -H "Authorization: Bearer $ASR_API_KEY" \
   -F model=zipformer-zh \
-  -F language=zh \
-  -F response_format=json \
-  -F file=@audio.wav
+  -F file=@audio.m4a \
+  -F response_format=verbose_json \
+  -F punctuation=true
 ```
 
-返回 `{"text":"识别出的中文"}`。`response_format=text` 可获取纯文本。完整字段和错误格式见[接口说明](docs/api.md)。
+输出支持 `json`、`text`、`verbose_json`、`srt`、`vtt`。可选 `vad=true` 自动断句；`hotwords='["金融动荡"]'` 和 `hotword_score=3` 提供受限的词汇偏置。`prompt` 是词汇上下文，不是自然语言指令。
 
-## 当前限制
+## 流式调用
 
-| 项目       | 支持范围                                                  |
-| ---------- | --------------------------------------------------------- |
-| 语言与模型 | 中文；`zipformer-zh`                                      |
-| 输入音频   | 16 kHz、单声道、PCM16 WAV，或文件名为 `.pcm` 的小端 PCM16 |
-| 时长       | 单次最多 15 秒                                            |
-| 输出       | JSON 或纯文本；不恢复标点，不提供时间戳                   |
-| 并发       | 每个 isolate 同时处理一次推理；忙时返回 429               |
-| 默认额度   | 每个 UTC 日最多 100 次 DO 尝试，失败也计数                |
-| 运行时     | WASM SIMD、单执行线程；WASM 分配封顶 96 MiB               |
+上传文件后边推理边返回文字：
 
-尚未实现 MP3/M4A/OGG、自动重采样、`prompt`、SRT/VTT、时间戳和实时流式转写。预编译 ORT 的 ABI 仍使用 shared linear memory，但不会创建 pthread 或 Web Worker。WASM 封顶不代表总内存封顶，平台的 128 MB 还包含 JS 及其他 isolate 开销。
+```bash
+curl --no-buffer --fail-with-body \
+  "$ASR_BASE_URL/v1/audio/transcriptions" \
+  -H "Authorization: Bearer $ASR_API_KEY" \
+  -F model=zipformer-zh -F file=@audio.wav -F stream=true
+```
 
-## 开发
+实时音频上传使用 `GET /v1/audio/realtime` WebSocket。Node.js 示例按实时速度发送 200 ms 音频块，等待每块确认：
+
+```bash
+node examples/realtime.mjs audio.wav
+```
+
+详见[实时协议](docs/realtime.md)、[浏览器客户端](examples/browser-client.mjs)和[接口字段](docs/api.md)。SSE 的文件上传需先完成；WebSocket 支持持续上传音频。
+
+## 当前边界
+
+| 项目       | 支持范围                                                                  |
+| ---------- | ------------------------------------------------------------------------- |
+| 模型与语言 | `zipformer-zh`，中文                                                      |
+| 文件输入   | PCM WAV、MP3、AAC/M4A、Vorbis OGG；自动单声道化及重采样                   |
+| 采样范围   | 解码器支持 8–96 kHz，单声道或双声道；原始 `.pcm` 固定 16 kHz 小端 PCM16   |
+| 文件上限   | 解码后最多 60 秒；完整 multipart body 最多 2 MiB + 16 KiB                 |
+| 实时输入   | 16 kHz 单声道小端 PCM16，单消息最多 32,000 字节                           |
+| 实时上限   | 最多 600 秒音频及 600 秒连接；空闲 20 秒结束                              |
+| 并发       | 每 isolate 一个活跃转写或实时会话，忙时返回 429                           |
+| 默认额度   | 每 UTC 日 100 次预算预留、6,000 秒；失败尝试也计数                        |
+| 流式预算   | 连接及每新增 60 秒音频或活跃时间预留一次；申请票据也计一次                |
+| WASM       | ORT 封顶 96 MiB，音频解码器封顶 16 MiB；共享 isolate 的总内存另有平台限制 |
+
+不支持英语模型、翻译、说话人区分、Opus OGG、WebM、任意 `temperature` 或强制对齐。字幕时间戳是近似值。当前小模型在噪声、口音及专有名词上的质量需要按具体应用评估。
+
+## 验证与贡献
 
 ```bash
 npm run format
+cargo fmt --manifest-path codecs/Cargo.toml
 npm run check
 npm test
+npm run prepare:benchmark
+npm run benchmark
 ```
 
-公开仓库检查会拒绝私有路径、凭据、个人部署 URL、生成模型/运行时文件及过大的源码文件。CI 不需要 Cloudflare 凭据，会运行格式检查、公开内容检查、离线测试、模型准备和真实 workerd 推理测试。
+CI 不需要 Cloudflare 凭据，会构建并测试真实 workerd 推理、格式解码、流式协议和资源恢复。公开源码检查拒绝凭据、个人部署地址、模型、运行时二进制及生成产物。
 
-另见[架构](docs/architecture.md)、[实验研究记录](docs/handover.zh-CN.md)及[第三方来源](THIRD_PARTY_NOTICES.md)。应用源码使用 [Apache-2.0](LICENSE)，下载的模型和依赖保留各自上游许可证。
+另见[架构](docs/architecture.md)、[贡献说明](CONTRIBUTING.md)和[第三方来源](THIRD_PARTY_NOTICES.md)。应用代码为 Apache-2.0；依赖和下载素材保留各自许可证。

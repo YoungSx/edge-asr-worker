@@ -59,35 +59,66 @@ function fft(re, im) {
     }
   }
 }
-export function fbank(samples, tailSeconds = 0.3) {
-  const length = samples.length + Math.round(tailSeconds * 16000);
-  const frames = Math.floor((length + SHIFT / 2) / SHIFT);
-  const result = new Float32Array(frames * BINS);
+function featureAt(read, f, length, result, offset) {
   const re = new Float64Array(N),
     im = new Float64Array(N),
     frame = new Float64Array(W);
-  for (let f = 0; f < frames; f++) {
-    const start = f * SHIFT + SHIFT / 2 - W / 2;
-    let mean = 0;
-    for (let j = 0; j < W; j++) {
-      let index = start + j;
-      while (index < 0 || index >= length) index = index < 0 ? -index - 1 : 2 * length - 1 - index;
-      frame[j] = index < samples.length ? samples[index] : 0;
-      mean += frame[j];
-    }
-    mean /= W;
-    for (let j = 0; j < W; j++) frame[j] -= mean;
-    for (let j = W - 1; j > 0; j--) frame[j] -= 0.97 * frame[j - 1];
-    frame[0] *= 0.03;
-    re.fill(0);
-    im.fill(0);
-    for (let j = 0; j < W; j++) re[j] = frame[j] * window[j];
-    fft(re, im);
-    for (let b = 0; b < BINS; b++) {
-      let energy = 0;
-      for (const [k, w] of filters[b]) energy += (re[k] * re[k] + im[k] * im[k]) * w;
-      result[f * BINS + b] = Math.log(Math.max(energy, 1.1920928955078125e-7));
-    }
+  const start = f * SHIFT + SHIFT / 2 - W / 2;
+  let mean = 0;
+  for (let j = 0; j < W; j++) {
+    let index = start + j;
+    while (index < 0 || index >= length) index = index < 0 ? -index - 1 : 2 * length - 1 - index;
+    frame[j] = read(index);
+    mean += frame[j];
   }
-  return { data: result, frames };
+  mean /= W;
+  for (let j = 0; j < W; j++) frame[j] -= mean;
+  for (let j = W - 1; j > 0; j--) frame[j] -= 0.97 * frame[j - 1];
+  frame[0] *= 0.03;
+  for (let j = 0; j < W; j++) re[j] = frame[j] * window[j];
+  fft(re, im);
+  for (let b = 0; b < BINS; b++) {
+    let energy = 0;
+    for (const [k, w] of filters[b]) energy += (re[k] * re[k] + im[k] * im[k]) * w;
+    result[offset + b] = Math.log(Math.max(energy, 1.1920928955078125e-7));
+  }
+}
+
+// Retains only samples needed by the next 25 ms window. Padding occurs once at EOS.
+export class StreamingFbank {
+  constructor(tailSeconds = 0.3) {
+    this.tail = Math.round(tailSeconds * 16000);
+    this.samples = new Float32Array();
+    this.base = 0;
+    this.total = 0;
+    this.frame = 0;
+    this.done = false;
+  }
+  push(samples, final = false) {
+    if (this.done) throw new Error('Feature stream is already finished.');
+    const joined = new Float32Array(this.samples.length + samples.length);
+    joined.set(this.samples);
+    joined.set(samples, this.samples.length);
+    this.samples = joined;
+    this.total += samples.length;
+    const length = this.total + (final ? this.tail : 0);
+    const last = final
+      ? Math.floor((length + SHIFT / 2) / SHIFT)
+      : Math.max(0, Math.floor((this.total - 280) / SHIFT) + 1);
+    const frames = Math.max(0, last - this.frame),
+      data = new Float32Array(frames * BINS);
+    const read = (i) => (i >= this.total ? 0 : this.samples[i - this.base]);
+    for (let i = 0; i < frames; i++) featureAt(read, this.frame++, length, data, i * BINS);
+    const discardTo = Math.min(this.total, Math.max(0, this.frame * SHIFT - 120));
+    this.samples = this.samples.slice(discardTo - this.base);
+    this.base = discardTo;
+    if (final) {
+      this.done = true;
+      this.samples = new Float32Array();
+    }
+    return { data, frames };
+  }
+}
+export function fbank(samples, tailSeconds = 0.3) {
+  return new StreamingFbank(tailSeconds).push(samples, true);
 }

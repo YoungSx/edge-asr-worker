@@ -1,0 +1,95 @@
+{
+  "checkedUtc": "2026-12-21T19:27:32.869Z",
+  "plan": {
+    "name": "Workers Free",
+    "source": "user_confirmation",
+    "subscriptionApiStatus": 403
+  },
+  "records": [
+    {
+      "id": "verbose_json",
+      "status": 200
+    },
+    {
+      "id": "srt",
+      "status": 200
+    },
+    {
+      "id": "vtt",
+      "status": 200
+    },
+    {
+      "id": "mp3",
+      "status": 200,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+      "codecBytes": 3342336
+    },
+    {
+      "id": "m4a",
+      "status": 200,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+      "codecBytes": 3342336
+    },
+    {
+      "id": "ogg",
+      "status": 200,
+      "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+      "codecBytes": 3342336
+    },
+    {
+      "id": "wav",
+      "status": 200,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+      "codecBytes": 5308416
+    },
+    {
+      "id": "hotword-punctuation",
+      "text": "重点呢想谈三个问题，首先呢就是这一轮全球金融动荡的表现。"
+    },
+    {
+      "id": "sse",
+      "partials": 13,
+      "firstPartialMs": 610.3842670000013,
+      "doneMs": 1960.8330990000031,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+    },
+    {
+      "id": "sse-cancel-recovery",
+      "recoveryStatus": 200,
+      "recoveryMs": 3331.860575999999
+    },
+    {
+      "id": "single-use-ticket",
+      "replayStatus": 401
+    },
+    {
+      "id": "paced-websocket",
+      "audioSeconds": 5.6115,
+      "firstPartialMs": 705.5460239999993,
+      "uploadEndedMs": 5633.437927999999,
+      "doneMs": 5731.612999000001,
+      "partials": 13,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+    },
+    {
+      "id": "concurrent-cancel-recovery",
+      "busyStatus": 429,
+      "recoveryStatus": 200
+    },
+    {
+      "id": "long-vad",
+      "duration": 32,
+      "segments": 2
+    },
+    {
+      "id": "repeated",
+      "requests": 5,
+      "passed": true
+    }
+  ],
+  "applicationBudgetDuringAudit": {
+    "attempts": 166,
+    "reservedSeconds": 10000,
+    "reason": "Temporary bounded verification budget; persisted counters were retained; default deployment budget restored after verification."
+  }
+}

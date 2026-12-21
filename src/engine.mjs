@@ -1,5 +1,7 @@
 import manifest from '../config/model.json';
-import { fbank } from './fbank.mjs';
+import { StreamingFbank } from './fbank.mjs';
+import { HotwordBias, punctuate } from './text.mjs';
+import { VoiceActivityDetector } from './vad.mjs';
 import { ort, initializeRuntime, wasmMemoryBytes } from './runtime.mjs';
 import { loadSession, modelLoadMaxChunkBytes } from './model-assets.mjs';
 
@@ -51,89 +53,243 @@ const float = (data, dims) => new ort.Tensor('float32', data, dims);
 const integers = (values) =>
   new ort.Tensor('int64', BigInt64Array.from(values, BigInt), [1, values.length]);
 
-export async function transcribe(engine, samples, signal) {
-  const features = fbank(samples);
-  const states = {};
-  for (const meta of engine.encoder.inputMetadata) {
-    if (meta.name === 'x') continue;
-    const dims = meta.shape.map((d) => (typeof d === 'number' ? d : 1)),
-      size = dims.reduce((a, b) => a * b, 1);
-    states[meta.name] = new ort.Tensor(
-      meta.type,
-      meta.type === 'int64' ? new BigInt64Array(size) : new Float32Array(size),
-      dims,
-    );
+export class StreamingDecoder {
+  constructor(engine, options = {}, signal) {
+    this.engine = engine;
+    this.signal = signal;
+    this.features = new StreamingFbank();
+    this.states = {};
+    this.history = [-1, 0];
+    this.words = [];
+    this.pending = new Float32Array();
+    this.chunks = 0;
+    this.disposed = false;
+    this.bias = new HotwordBias(engine.tokens, options.hotwords, options.hotwordScore);
+    for (const meta of engine.encoder.inputMetadata) {
+      if (meta.name === 'x') continue;
+      const dims = meta.shape.map((d) => (typeof d === 'number' ? d : 1)),
+        size = dims.reduce((a, b) => a * b, 1);
+      this.states[meta.name] = new ort.Tensor(
+        meta.type,
+        meta.type === 'int64' ? new BigInt64Array(size) : new Float32Array(size),
+        dims,
+      );
+    }
   }
-  const history = [-1, 0];
-  let decoded,
-    chunks = 0;
-  const updateDecoder = async () => {
-    const y = integers(history.slice(-2));
+  async updateDecoder() {
+    const y = integers(this.history.slice(-2));
     try {
-      const output = await engine.decoder.run({ y });
-      decoded?.dispose();
-      decoded = output.decoder_out;
+      const output = await this.engine.decoder.run({ y });
+      this.decoded?.dispose();
+      this.decoded = output.decoder_out;
     } finally {
       y.dispose();
     }
-  };
-  try {
-    await updateDecoder();
-    for (let start = 0; start + 39 <= features.frames; start += 32) {
-      signal?.throwIfAborted();
-      const x = float(features.data.slice(start * 80, (start + 39) * 80), [1, 39, 80]);
+  }
+  get text() {
+    return this.history
+      .slice(2)
+      .map((t) => this.engine.tokens[t])
+      .join('')
+      .replaceAll('▁', ' ')
+      .trim();
+  }
+  async push(samples, final = false) {
+    if (this.disposed) throw new Error('Decoder is closed.');
+    this.signal?.throwIfAborted();
+    const features = this.features.push(samples, final).data;
+    const joined = new Float32Array(this.pending.length + features.length);
+    joined.set(this.pending);
+    joined.set(features, this.pending.length);
+    this.pending = joined;
+    if (!this.decoded) await this.updateDecoder();
+    let start = 0;
+    while (start + 39 * 80 <= this.pending.length) {
+      this.signal?.throwIfAborted();
+      const x = float(this.pending.slice(start, start + 39 * 80), [1, 39, 80]);
       let output;
       try {
-        output = await engine.encoder.run({ x, ...states });
+        output = await this.engine.encoder.run({ x, ...this.states });
       } finally {
         x.dispose();
       }
-      chunks++;
-      for (const name of Object.keys(states)) {
-        states[name].dispose();
-        states[name] = output['new_' + name];
+      for (const name of Object.keys(this.states)) {
+        this.states[name].dispose();
+        this.states[name] = output['new_' + name];
       }
       const encoded = output.encoder_out;
       try {
         for (let t = 0; t < encoded.dims[1]; t++) {
+          this.signal?.throwIfAborted();
           const encoder_out = float(encoded.data.slice(t * 320, (t + 1) * 320), [1, 320]);
           let joined;
           try {
-            joined = await engine.joiner.run({ encoder_out, decoder_out: decoded });
+            joined = await this.engine.joiner.run({ encoder_out, decoder_out: this.decoded });
           } finally {
             encoder_out.dispose();
           }
           let best = 0;
           try {
-            const logits = joined.logit.data;
-            for (let i = 1; i < logits.length; i++) if (logits[i] > logits[best]) best = i;
+            const logits = joined.logit.data,
+              biases = this.bias.next(this.history.slice(2));
+            for (let i = 1; i < logits.length; i++)
+              if (logits[i] + (biases.get(i) ?? 0) > logits[best] + (biases.get(best) ?? 0))
+                best = i;
           } finally {
             dispose(joined);
           }
           if (best !== 0 && best !== 2) {
-            history.push(best);
-            await updateDecoder();
+            this.history.push(best);
+            const start = this.chunks * 0.32 + t * 0.04;
+            this.words.push({
+              word: this.engine.tokens[best].replaceAll('▁', ' '),
+              start,
+              end: start + 0.04,
+            });
+            await this.updateDecoder();
           }
         }
       } finally {
         encoded.dispose();
       }
+      this.chunks++;
+      start += 32 * 80;
     }
+    this.pending = this.pending.slice(start);
+    return this.text;
+  }
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    dispose(this.states);
+    this.states = {};
+    this.decoded?.dispose();
+    this.decoded = undefined;
+    this.pending = new Float32Array();
+    this.features.samples = new Float32Array();
+  }
+}
+
+export class StreamingTranscriber {
+  constructor(engine, options = {}, signal) {
+    this.engine = engine;
+    this.options = options;
+    this.signal = signal;
+    this.total = 0;
+    this.chunks = 0;
+    this.segments = [];
+    this.tokenIds = [];
+    this.detector = new VoiceActivityDetector();
+    this.preRoll = [];
+    this.pending = new Float32Array();
+    this.offset = 0;
+    this.done = false;
+    if (!options.vad) this.decoder = new StreamingDecoder(engine, options, signal);
+  }
+  partial() {
+    return this.segments.map((s) => s.text).join('') + (this.decoder?.text ?? '');
+  }
+  async finishSegment(end, events) {
+    if (!this.decoder) return;
+    await this.decoder.push(new Float32Array(), true);
+    const duration = this.total / 16000;
+    const words = this.decoder.words.map((w) => ({
+      ...w,
+      start: Math.min(duration, this.offset + w.start),
+      end: Math.min(duration, this.offset + w.end),
+    }));
+    let text = this.decoder.text;
+    if (this.options.punctuation) text = punctuate(text);
+    const segment = {
+      id: this.segments.length,
+      start: this.offset,
+      end: Math.min(duration, end),
+      text,
+      words,
+    };
+    this.tokenIds.push(...this.decoder.history.slice(2));
+    this.chunks += this.decoder.chunks;
+    this.decoder.dispose();
+    this.decoder = undefined;
+    if (text) {
+      this.segments.push(segment);
+      events.push({ type: 'transcription.segment', ...segment });
+    }
+  }
+  async push(samples, final = false) {
+    if (this.done) throw new Error('Transcription is already finished.');
+    this.signal?.throwIfAborted();
+    const events = [];
+    const before = this.partial();
+    this.total += samples.length;
+    if (!this.options.vad) await this.decoder.push(samples, false);
+    else {
+      const joined = new Float32Array(this.pending.length + samples.length);
+      joined.set(this.pending);
+      joined.set(samples, this.pending.length);
+      this.pending = joined;
+      let at = 0;
+      while (at + 320 <= this.pending.length || (final && at < this.pending.length)) {
+        const frame = this.pending.slice(at, at + 320);
+        at += frame.length;
+        const end = (this.total - this.pending.length + at) / 16000;
+        const decision = this.detector.push(frame);
+        if (!this.decoder) {
+          this.preRoll.push(frame);
+          if (this.preRoll.length > 10) this.preRoll.shift();
+          if (decision.start) {
+            this.offset = end - this.preRoll.reduce((n, f) => n + f.length, 0) / 16000;
+            this.decoder = new StreamingDecoder(this.engine, this.options, this.signal);
+            for (const f of this.preRoll) await this.decoder.push(f);
+            this.preRoll = [];
+            events.push({ type: 'speech.started', start: this.offset });
+          }
+        } else await this.decoder.push(frame);
+        if (this.decoder && decision.end) {
+          await this.finishSegment(end, events);
+          this.detector.active = false;
+          this.detector.speech = 0;
+          events.push({ type: 'speech.stopped', end });
+        }
+      }
+      this.pending = this.pending.slice(at);
+    }
+    if (this.partial() !== before)
+      events.push({ type: 'transcription.partial', text: this.partial() });
+    if (final) {
+      await this.finishSegment(this.total / 16000, events);
+      this.done = true;
+      events.push({ type: 'transcription.done', ...this.result() });
+    }
+    return events;
+  }
+  result() {
     return {
-      text: history
-        .slice(2)
-        .map((t) => engine.tokens[t])
-        .join('')
-        .replaceAll('▁', ' ')
-        .trim(),
-      tokenIds: history.slice(2),
-      chunks,
-      featureFrames: features.frames,
+      text: this.segments.map((s) => s.text).join(''),
+      segments: this.segments,
+      duration: this.total / 16000,
+      punctuation: !!this.options.punctuation,
+      chunks: this.chunks + (this.decoder?.chunks ?? 0),
       wasmBytes: wasmMemoryBytes(),
       maxAssetChunkBytes: modelLoadMaxChunkBytes(),
     };
+  }
+  dispose() {
+    this.decoder?.dispose();
+    this.decoder = undefined;
+    this.pending = new Float32Array();
+    this.preRoll = [];
+    this.done = true;
+  }
+}
+export async function transcribe(engine, samples, signal, options = {}) {
+  const stream = new StreamingTranscriber(engine, options, signal);
+  try {
+    for (let at = 0; at < samples.length; at += 3200)
+      await stream.push(samples.subarray(at, at + 3200));
+    await stream.push(new Float32Array(), true);
+    return { ...stream.result(), tokenIds: stream.tokenIds };
   } finally {
-    dispose(states);
-    decoded?.dispose();
+    stream.dispose();
   }
 }

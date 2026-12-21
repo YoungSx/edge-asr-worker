@@ -1,46 +1,64 @@
 # Validation
 
-## Public-source preparation
+The current implementation has independent host, actual workerd and Cloudflare verification. Lightweight dated results live under `docs/evidence/realtime-*.json`; private deployment metadata, credentials, raw tail logs and downloaded audio are excluded.
 
-The organized source was verified on 2026-12-21 using a clean source copy with Cloudflare credentials removed from its environment. The complete seven-command CI sequence passed: dependency installation, repository checks, offline tests, model preparation, build, model-backed workerd tests, and an unchanged tracked-file check.
+## Functional verification
 
-The organized build was also deployed to the existing experimental Worker. All 13 cloud checks passed, all three speech fixtures matched the local WASM build, and WASM allocation remained 75,890,688 bytes. Current source and build hashes, individual checks, and evidence boundaries are recorded in [cleanup-validation.json](evidence/cleanup-validation.json). Personal deployment metadata is omitted.
+27 offline tests cover strict WAV/request validation, unknown-length upload caps, upload cancellation, the independent Kaldi Fbank oracle, arbitrary incremental packet boundaries, persisted UTC budgets, VAD endpoints, bounded hotword paths, subtitles, SSE backpressure/error/cancel cleanup and realtime acknowledgement/cancel behavior, EOS cancellation and browser-client terminal states.
 
-## Historical baseline
+Model-backed workerd tests preserve the two complete frozen native Chinese transcripts and the complete preceding sentences in the 15-second clipped fixture. Tests additionally cover MP3, AAC/M4A, Vorbis OGG, 44.1 kHz stereo resampling, punctuation, verbose timestamps, SRT/VTT, SSE, a 32-second VAD recording, silence, hotword enhancement and real WebSocketPair inference before EOS. Independent FFmpeg comparisons require decoded PCM RMSE below 0.001 and record remaining small numerical/backend transcript differences.
 
-The retained evidence is from the original experiment on 2026-12-21. It is not an assertion that every later revision has identical timings. Ordinary builds and tests write new outputs under ignored `build/` and `test/output/` rather than rewriting historical evidence.
+The actual workerd endurance test sends 600 seconds of audio through WebSocket: 91 ordered segments, 90 complete reference utterances with at most one character edit, 478 partial events, stable 72.375 MiB ORT memory and successful recovery after completion. Audio is sent faster than realtime; the 600-second wall deadline is separately exercised with the protocol clock. See [endurance evidence](evidence/realtime-endurance.json).
 
-## Original cloud experiment
+Stability tests repeat real model inference, sample memory, verify concurrent rejection and cancellation recovery, and reject ticket replay. The cloud suite repeats the original HTTP/error checks and verifies the new formats, subtitles, hotwords, SSE timing, paced WebSocket upload, single-use tickets, concurrent rejection, cancellation, long VAD input and repeated requests, plus SSE disconnect recovery using the server retry hint.
 
-- 13 HTTP checks passed, covering two original Chinese recordings, 15-second clipped speech, 15-second silence, repeated requests, WAV/raw PCM, text responses, and invalid requests.
-- All three speech fixtures matched the same WASM build running locally in workerd.
-- The two complete original recordings matched the independent native sherpa-onnx transcript.
-- The clipped third utterance in the 15-second pressure fixture differed from the native reference by two character edits. Both complete preceding utterances matched. This is backend agreement evidence, not a CER measurement.
-- Successful inference held WASM allocation at **75,890,688 bytes / 72.375 MiB**, and the largest model-load stream chunk was **4,096 bytes**.
+## Recognition quality
 
-| Original fixture                            | Audio seconds | Client wall seconds | DO CPU seconds |
-| ------------------------------------------- | ------------- | ------------------- | -------------- |
-| First Chinese request, including model load | 5.612         | 4.753               | 3.699          |
-| Second Chinese request                      | 5.153         | 1.804               | 1.480          |
-| Clipped speech pressure fixture             | 15.000        | 3.671               | 3.175          |
-| Silence                                     | 15.000        | 2.736               | 2.388          |
+The benchmark uses pinned human transcriptions rather than native model output. Six FLEURS Mandarin clips are tested clean and with seeded additive white noise at 10 dB SNR. An optional local noncommercial accent experiment uses six KeSpeech clips with corpus-provided Mandarin/Northeastern labels. Restricted accent audio/transcripts are not redistributed; only aggregate metrics and fixture hashes belong in public evidence.
 
-Client timings include network and loading. DO CPU comes from tail traces, correlated to outer Worker requests using hashed request identifiers; DO timestamps alone can assign adjacent events incorrectly. Successful trace outcomes were `ok`.
+Six test-archive-prefix clips were selected before observing recognition results. The recorded small sample produced Mandarin CER **25.45%**, white-noise CER **30.80%**, and accent-experiment CER **21.95%**. These are character-weighted edit rates after NFKC, lowercasing and punctuation/whitespace removal. The sample is small and number spelling is not normalized; these numbers are a baseline, not a production accuracy guarantee or a comparison of different ASR models. The recorded silence fixture returned empty text.
 
-See [summary](evidence/summary.json), [cloud responses](evidence/cloud-results.json), [local results](evidence/local-results.json), [native results](evidence/native-results.json), and [platform sources](evidence/platform-sources.json). Historical build/source hashes are retained in [provenance](evidence/provenance.json).
+Host RTF includes transport and cold loading. Cloud client wall time includes network; DO CPU is taken from sanitized tail traces. Clock differences inside synchronous WASM are not treated as CPU measurements.
 
-## Evidence boundaries
+## Resources and Free plan
 
-The account subscription endpoint could not be independently queried with the available permissions. A successful deployment does not establish an explicitly verified Workers Free account. The service uses SQLite DOs and stays within the documented Free resource boundaries tested, without Workers AI or an increased CPU configuration.
+The user explicitly confirmed **Workers Free** on 2026-12-21. Subscription API access still returns 403, so the plan source is `user_confirmation`. A bounded final audit temporarily used 166 reservations and 10,000 reserved seconds without resetting persisted counters; the deployed budget was restored to 100 / 6,000 afterward. The cloud build uses SQLite DOs, Static Assets, default CPU configuration, no Workers AI and no paid inference service.
 
-WASM allocation is not total isolate peak memory. There is no independently sampled total-memory peak or load test. Native transcripts are not human ground truth; no Chinese CER, dialect, noise, or proper-name benchmark has been completed. The native reference itself produced wording such as “金融动量” in the second fixture.
+Successful inference retains ORT WASM at **75,890,688 bytes / 72.375 MiB**. Canonical WAV bypasses codec WASM; decoded format fixtures use a separately capped codec heap. The stability harness samples local V8 allocated heap, embedder memory and backing storage every 20 ms, adds the observed shared ORT heap and a compiled-artifact allowance, and verifies the resulting accounting stays under 128 MB for the fixtures.
 
-One successful silence input does not establish an absence of hallucinations. The service remains experimental and does not implement punctuation recovery, VAD, or long-audio stitching.
+The local accounting is separate from platform telemetry. A subsequent Cloudflare GraphQL query of `durableObjectsPeriodicGroups.max.memoryUsageBytes`, whose schema describes “Maximum isolate memory usage reported by Durable Object periodic metrics - bytes”, measured an observed peak of **132,766,916 bytes / 126.62 MiB** during the final audit, with **zero CPU and memory limit errors**. The scope follows the DO namespace/object used by this Worker in 19:24–19:28 UTC, while the final source/runtime artifacts were unchanged; periodic metrics do not expose script versions. See [platform resource evidence](evidence/realtime-cloud-resources.json).
 
-## Reproduction
+This closes the platform memory measurement for the tested audit interval. It is an observed periodic peak, not a proof of every transient or possible workload. Native/code/platform overhead cannot be inferred from local CDP alone, and ORT/codec caps do not cap JavaScript. The observed peak leaves little memory headroom, so retain one active session and the existing input bounds.
 
-`npm test` uses original checked-in tone audio and independently generated Kaldi feature values, and exercises request validation and persisted SQLite quotas. It runs offline.
+Standard WebSockets intentionally keep acoustic state resident. They consume active duration and are bounded by audio/wall/idle limits and persisted reservations. Busy requests return 429 instead of loading a second model/session into a shared isolate.
 
-`npm run prepare:models && npm run build && npm run test:local` verifies real model loading and transcription in workerd, using downloaded pinned examples and frozen native results. Independent native regeneration is optional and documented in [CONTRIBUTING.md](../CONTRIBUTING.md).
+## Reproduce
 
-`npm run test:cloud` explicitly targets a configured HTTPS deployment and requires a secret supplied outside source control. CI does not deploy or require Cloudflare credentials.
+```bash
+npm ci
+npm test
+rustup target add wasm32-unknown-unknown
+npm run prepare:models
+npm run build
+npm run test:local
+npm run test:features
+npm run test:stability
+npm run test:endurance
+npm run prepare:benchmark
+npm run benchmark
+```
+
+`test:features` and the benchmark use host FFmpeg. For the optional restricted local accent experiment, supply a private manifest with the same fixture shape to `node scripts/run-benchmark.mjs <private-manifest>`; do not commit its audio or transcripts.
+
+Cloud verification requires a configured origin and secret outside source control:
+
+```bash
+ASR_BASE_URL="$ASR_BASE_URL" ASR_API_KEY_FILE="$ASR_API_KEY_FILE" npm run test:cloud
+npm run test:cloud:features
+```
+
+The feature script can read ignored personal `deployment.json` when no environment origin is set. `npm run check:cloud:resources` independently reads the platform's periodic DO memory and resource-limit error counters. Supply `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ASR_WORKER_NAME`, `ASR_AUDIT_START` and `ASR_AUDIT_END` through the environment; results contain no account, namespace, object or deployment IDs. Use a bounded interval with known, unchanged deployed artifacts. Cloudflare trace capture is optional and must remain private until sanitized. CI needs no Cloudflare credentials and does not deploy.
+
+## Retained history
+
+The original PoC on 2026-12-21 passed 13 HTTP checks, two complete native transcript comparisons, 15-second speech/silence and bounded WASM loading. The original clipped third utterance differed from native sherpa-onnx by two character edits. Original files such as `summary.json`, `cloud-results.json` and `cleanup-validation.json` remain historical snapshots; they do not claim current capabilities, current timings or streaming coverage.

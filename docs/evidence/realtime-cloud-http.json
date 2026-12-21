@@ -1,0 +1,83 @@
+{
+  "checkedUtc": "2026-12-21T19:28:06.781Z",
+  "checks": [
+    {
+      "id": "health",
+      "status": 200,
+      "wallMs": 416.005203,
+      "body": "{\"status\":\"ok\",\"experimental\":true,\"model\":\"zipformer-zh\",\"max_audio_seconds\":60,\"realtime\":true,\"max_realtime_audio_seconds\":600}"
+    },
+    {
+      "id": "unauthorized",
+      "status": 401,
+      "wallMs": 64.95212800000002,
+      "body": "{\"error\":{\"message\":\"Invalid API key.\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":\"invalid_api_key\"}}"
+    },
+    {
+      "id": "private-assets",
+      "status": 404,
+      "wallMs": 101.35594500000002,
+      "body": "{\"error\":{\"message\":\"Unknown endpoint.\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":\"not_found\"}}"
+    },
+    {
+      "id": "speech-0",
+      "status": 200,
+      "wallMs": 1829.7993270000002,
+      "body": "{\"text\":\"对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢\"}"
+    },
+    {
+      "id": "speech-1",
+      "status": 200,
+      "wallMs": 1850.432531,
+      "body": "{\"text\":\"重点呢想谈三个问题首先呢就是这一轮全球金融动量的表现\"}"
+    },
+    {
+      "id": "speech-speech-15",
+      "status": 200,
+      "wallMs": 5080.737842999999,
+      "body": "{\"text\":\"对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢对我做了介绍那么我想说的大家如果\"}"
+    },
+    {
+      "id": "silence-15s",
+      "status": 200,
+      "wallMs": 4599.2633129999995,
+      "body": "{\"text\":\"\"}"
+    },
+    {
+      "id": "repeat-text",
+      "status": 200,
+      "wallMs": 1657.6095830000013,
+      "body": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+    },
+    {
+      "id": "raw-pcm",
+      "status": 200,
+      "wallMs": 1785.7183220000006,
+      "body": "{\"text\":\"对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢\"}"
+    },
+    {
+      "id": "audio-too-long",
+      "status": 400,
+      "wallMs": 256.19503899999836,
+      "body": "{\"error\":{\"message\":\"Audio may not exceed 60 seconds.\",\"type\":\"invalid_request_error\",\"param\":\"file\",\"code\":\"audio_too_long\"}}"
+    },
+    {
+      "id": "invalid-wav",
+      "status": 400,
+      "wallMs": 170.1527470000001,
+      "body": "{\"error\":{\"message\":\"Unsupported or damaged audio (MP3, AAC/M4A, Vorbis OGG or PCM WAV required).\",\"type\":\"invalid_request_error\",\"param\":\"file\",\"code\":\"invalid_audio\"}}"
+    },
+    {
+      "id": "oversize-stream",
+      "status": 413,
+      "wallMs": 171.82202400000097,
+      "body": "{\"error\":{\"message\":\"Request is too large.\",\"type\":\"invalid_request_error\",\"param\":\"file\",\"code\":\"audio_too_large\"}}"
+    },
+    {
+      "id": "invalid-model",
+      "status": 400,
+      "wallMs": 387.37005200000203,
+      "body": "{\"error\":{\"message\":\"model must be zipformer-zh.\",\"type\":\"invalid_request_error\",\"param\":\"model\",\"code\":\"invalid_model\"}}"
+    }
+  ]
+}

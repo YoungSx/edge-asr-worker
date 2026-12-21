@@ -9,3 +9,9 @@
 The checked-in `test/fixtures/tone.wav` is original project audio, and its Kaldi reference features are independently generated from that audio. These fixtures use the application's Apache-2.0 license.
 
 Large model files, runtime binaries, source downloads, credentials and raw cloud logs are excluded from source control by `.gitignore`.
+
+- [Symphonia](https://github.com/pdeljanov/Symphonia), version 0.5.5 and its codec/format crates: MPL-2.0. The public Rust wrapper and locked dependency versions provide the corresponding build recipe; upstream sources and licenses are available through [crates.io](https://crates.io/crates/symphonia/0.5.5) and Cargo's registry. No upstream codec source is modified. The build enables only PCM/WAV, MP3, AAC/ISOMP4 and Vorbis/OGG. Rust dependency licensing remains separate from the Apache-2.0 wrapper.
+- [KeSpeech](https://github.com/KeSpeech/KeSpeech): optional local accent research only under its [noncommercial, no-distribution dataset license](https://github.com/KeSpeech/KeSpeech/blob/main/dataset_license.md). Restricted audio/transcripts are excluded; public evidence contains aggregate metrics only. It is not a runtime dependency or part of CI.
+- [FFmpeg](https://ffmpeg.org/): optional host reference tool for audio decoding/resampling and original synthetic format fixtures. No FFmpeg binary or library is deployed or redistributed.
+
+- [FLEURS](https://huggingface.co/datasets/google/fleurs), revision `70bb2e84b976b7e960aa89f1c648e09c59f894dd`: CC BY 4.0. The benchmark uses six Mandarin reading prompts from the fixed test-archive prefix, verifies transcript metadata and per-WAV SHA256, and streams only the required archive prefix. Audio is not redistributed.
