@@ -1,0 +1,15 @@
+{
+  "source": "original deterministic two-tone PCM16 audio",
+  "reference": "kaldi-native-fbank==1.24.0",
+  "frames": 80,
+  "files": {
+    "tone.wav": {
+      "bytes": 16044,
+      "sha256": "583074dc2d93d7526a235332e8f0d6e074e928f9ed5447aa0ba7e2f6b7427926"
+    },
+    "tone.fbank.f32": {
+      "bytes": 25600,
+      "sha256": "6fd3c021823797c86b04f557246242f2df73a7807538a920f599f69dd4f98789"
+    }
+  }
+}

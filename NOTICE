@@ -1,0 +1,8 @@
+Copyright 2026 the contributors to this project.
+
+This project provides an independent Cloudflare Workers adapter for the
+Zipformer Chinese speech recognition model. It uses ONNX Runtime and follows
+the feature conventions documented by sherpa-onnx and kaldi-native-fbank.
+
+Third-party packages and downloaded model files retain their own licenses.
+See THIRD_PARTY_NOTICES.md for provenance and license information.

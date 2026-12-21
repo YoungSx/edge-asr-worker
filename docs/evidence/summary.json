@@ -1,0 +1,87 @@
+{
+  "checkedUtcDate": "2026-12-21",
+  "cloudHttpChecks": 13,
+  "allExpectedHttpStatusesPassed": true,
+  "finalTraceOutcomes": [
+    "ok"
+  ],
+  "maximumWasmBytes": 75890688,
+  "maximumModelLoadChunkBytes": 4096,
+  "freeAccountConfirmed": false,
+  "totalIsolatePeakMeasured": false,
+  "cerMeasured": false,
+  "rows": [
+    {
+      "id": "speech-0",
+      "status": 200,
+      "duration": 5.6115,
+      "clientWallMs": 4752.995654,
+      "doCpuMs": 3699,
+      "wasmBytes": 75890688,
+      "maxAssetChunkBytes": 4096,
+      "nativeTextMatch": true,
+      "workerdTextMatch": true,
+      "nativeCharacterDistance": 0,
+      "nativeText": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+    },
+    {
+      "id": "speech-1",
+      "status": 200,
+      "duration": 5.1530625,
+      "clientWallMs": 1803.9316130000007,
+      "doCpuMs": 1480,
+      "wasmBytes": 75890688,
+      "maxAssetChunkBytes": 4096,
+      "nativeTextMatch": true,
+      "workerdTextMatch": true,
+      "nativeCharacterDistance": 0,
+      "nativeText": "重点呢想谈三个问题首先呢就是这一轮全球金融动量的表现",
+      "text": "重点呢想谈三个问题首先呢就是这一轮全球金融动量的表现"
+    },
+    {
+      "id": "speech-speech-15",
+      "status": 200,
+      "duration": 15,
+      "clientWallMs": 3671.2810359999994,
+      "doCpuMs": 3175,
+      "wasmBytes": 75890688,
+      "maxAssetChunkBytes": 4096,
+      "nativeTextMatch": false,
+      "workerdTextMatch": true,
+      "nativeCharacterDistance": 2,
+      "nativeText": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是呢如果",
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢对我做了介绍那么我想说的大家如果"
+    },
+    {
+      "id": "silence-15s",
+      "status": 200,
+      "duration": 15,
+      "clientWallMs": 2736.322567000001,
+      "doCpuMs": 2388,
+      "wasmBytes": 75890688,
+      "maxAssetChunkBytes": 4096,
+      "text": ""
+    },
+    {
+      "id": "repeat-text",
+      "status": 200,
+      "duration": 5.6115,
+      "clientWallMs": 1005.747867,
+      "doCpuMs": 907,
+      "wasmBytes": 75890688,
+      "maxAssetChunkBytes": 4096,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+    },
+    {
+      "id": "raw-pcm",
+      "status": 200,
+      "duration": 5.6115,
+      "clientWallMs": 1047.289155999999,
+      "doCpuMs": 940,
+      "wasmBytes": 75890688,
+      "maxAssetChunkBytes": 4096,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+    }
+  ]
+}

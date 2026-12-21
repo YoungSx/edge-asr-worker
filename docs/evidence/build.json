@@ -1,0 +1,8 @@
+{
+  "jsBytes": 77155,
+  "wasmBytes": 11905541,
+  "gzip9Bytes": 3129536,
+  "uncompressedBundleBytes": 11982696,
+  "freeBundleLimitBytes": 67108864,
+  "wasmMemoryCapBytes": 100663296
+}

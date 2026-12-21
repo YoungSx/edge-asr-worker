@@ -1,0 +1,149 @@
+import { ApiError } from './errors.mjs';
+
+export const MAX_AUDIO_SAMPLES = 15 * 16000;
+export const MAX_BODY_BYTES = MAX_AUDIO_SAMPLES * 2 + 16384;
+
+export async function readBounded(request, timeoutMs = 10000) {
+  const length = request.headers.get('Content-Length');
+  if (length !== null && (!/^\d+$/.test(length) || Number(length) > MAX_BODY_BYTES))
+    throw new ApiError(413, 'Request is too large.', 'audio_too_large', 'file');
+  if (!request.body) throw new ApiError(400, 'An audio file is required.', 'missing_file', 'file');
+  const reader = request.body.getReader();
+  const parts = [];
+  let size = 0;
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(
+      () => reject(new ApiError(408, 'Audio upload timed out.', 'upload_timeout', 'file')),
+      timeoutMs,
+    );
+  });
+  try {
+    for (;;) {
+      const { done, value } = await Promise.race([reader.read(), deadline]);
+      if (done) break;
+      size += value.length;
+      if (size > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new ApiError(413, 'Request is too large.', 'audio_too_large', 'file');
+      }
+      parts.push(value);
+    }
+  } catch (error) {
+    await reader.cancel();
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const part of parts) {
+    bytes.set(part, offset);
+    offset += part.length;
+  }
+  return bytes;
+}
+
+export function decodeWav(bytes) {
+  const fail = (message) => {
+    throw new ApiError(400, message, 'invalid_audio', 'file');
+  };
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const tag = (at) => String.fromCharCode(...bytes.subarray(at, at + 4));
+  if (bytes.length < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') fail('Expected a PCM WAV file.');
+  if (v.getUint32(4, true) + 8 !== bytes.length) fail('Invalid WAV length.');
+  let fmt, data;
+  for (let at = 12; at < bytes.length; ) {
+    if (at + 8 > bytes.length) fail('Truncated WAV chunk.');
+    const size = v.getUint32(at + 4, true),
+      start = at + 8,
+      end = start + size;
+    if (end > bytes.length) fail('Truncated WAV data.');
+    if (tag(at) === 'fmt ') {
+      if (fmt || size < 16) fail('Invalid WAV format chunk.');
+      fmt = {
+        codec: v.getUint16(start, true),
+        channels: v.getUint16(start + 2, true),
+        rate: v.getUint32(start + 4, true),
+        byteRate: v.getUint32(start + 8, true),
+        align: v.getUint16(start + 12, true),
+        bits: v.getUint16(start + 14, true),
+      };
+    } else if (tag(at) === 'data') {
+      if (data) fail('Multiple WAV data chunks are unsupported.');
+      data = [start, size];
+    }
+    at = end + (size & 1);
+    if (at > bytes.length) fail('Missing WAV chunk padding.');
+  }
+  if (
+    !fmt ||
+    !data ||
+    fmt.codec !== 1 ||
+    fmt.channels !== 1 ||
+    fmt.rate !== 16000 ||
+    fmt.bits !== 16 ||
+    fmt.align !== 2 ||
+    fmt.byteRate !== 32000
+  )
+    fail('Audio must be 16 kHz mono PCM16 WAV.');
+  return decodePcm(bytes.subarray(data[0], data[0] + data[1]));
+}
+
+export function decodePcm(bytes) {
+  if (!bytes.length || bytes.length % 2)
+    throw new ApiError(400, 'PCM16 must contain complete samples.', 'invalid_audio', 'file');
+  if (bytes.length / 2 > MAX_AUDIO_SAMPLES)
+    throw new ApiError(400, 'Audio may not exceed 15 seconds.', 'audio_too_long', 'file');
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const samples = new Float32Array(bytes.length / 2);
+  for (let i = 0; i < samples.length; i++) samples[i] = v.getInt16(i * 2, true) / 32768;
+  return samples;
+}
+
+export async function parseTranscription(request) {
+  if (!/^multipart\/form-data\s*;/i.test(request.headers.get('Content-Type') ?? ''))
+    throw new ApiError(400, 'Use multipart/form-data.', 'invalid_content_type');
+  const bytes = await readBounded(request);
+  let form;
+  try {
+    form = await new Response(bytes, {
+      headers: { 'Content-Type': request.headers.get('Content-Type') },
+    }).formData();
+  } catch {
+    throw new ApiError(400, 'Malformed multipart form.', 'invalid_form');
+  }
+  const allowed = new Set(['file', 'model', 'language', 'response_format', 'temperature']);
+  const seen = new Set();
+  for (const key of form.keys()) {
+    if (!allowed.has(key) || seen.has(key))
+      throw new ApiError(400, 'Unknown or repeated parameter.', 'invalid_parameter', key);
+    seen.add(key);
+  }
+  if (form.get('model') !== 'zipformer-zh')
+    throw new ApiError(400, 'model must be zipformer-zh.', 'invalid_model', 'model');
+  if (form.has('language') && form.get('language') !== 'zh')
+    throw new ApiError(400, 'Only zh is supported.', 'invalid_parameter', 'language');
+  const format = form.get('response_format') ?? 'json';
+  if (!['json', 'text'].includes(format))
+    throw new ApiError(
+      400,
+      'response_format must be json or text.',
+      'invalid_parameter',
+      'response_format',
+    );
+  if (form.has('temperature') && form.get('temperature') !== '0')
+    throw new ApiError(
+      400,
+      'Only deterministic greedy decoding is supported.',
+      'invalid_parameter',
+      'temperature',
+    );
+  const file = form.get('file');
+  if (!file || typeof file === 'string')
+    throw new ApiError(400, 'file is required.', 'missing_file', 'file');
+  const audio = new Uint8Array(await file.arrayBuffer());
+  const samples = /\.pcm$/i.test(file.name) ? decodePcm(audio) : decodeWav(audio);
+  return { samples, format };
+}

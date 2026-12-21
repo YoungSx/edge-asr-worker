@@ -1,0 +1,94 @@
+import { build } from 'esbuild';
+import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
+import path from 'node:path';
+
+const root = process.cwd();
+const ort = path.join(root, 'node_modules/onnxruntime-web');
+if (JSON.parse(await readFile(path.join(ort, 'package.json'), 'utf8')).version !== '1.23.2')
+  throw new Error('Adapter requires onnxruntime-web@1.23.2');
+await mkdir('build', { recursive: true });
+await copyFile(path.join(ort, 'dist/ort-wasm-simd-threaded.wasm'), 'build/ort.wasm');
+await build({
+  entryPoints: ['src/worker.mjs'],
+  outfile: 'build/index.js',
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  target: 'es2022',
+  minify: true,
+  define: {
+    process: 'undefined',
+    'BUILD_DEFS.DISABLE_WEBGL': 'true',
+    'BUILD_DEFS.DISABLE_WEBGPU': 'true',
+    'BUILD_DEFS.DISABLE_WASM': 'false',
+    'BUILD_DEFS.DISABLE_WASM_PROXY': 'true',
+    'BUILD_DEFS.DISABLE_WASM_THREAD': 'true',
+    'BUILD_DEFS.DISABLE_TRAINING': 'true',
+    'BUILD_DEFS.DISABLE_JSEP': 'true',
+    'BUILD_DEFS.IS_ESM': 'true',
+    'BUILD_DEFS.DISABLE_WEBNN': 'true',
+    'BUILD_DEFS.ENABLE_BUNDLE_WASM_JS': 'true',
+    'BUILD_DEFS.ESM_IMPORT_META_URL': 'undefined',
+    'BUILD_DEFS.BUNDLE_FILENAME': '"index.js"',
+  },
+  external: ['cloudflare:workers', 'node:*', 'module'],
+  plugins: [
+    {
+      name: 'precompiled-single-thread-wasm',
+      setup(b) {
+        b.onLoad({ filter: /ort-wasm-simd-threaded\.mjs$/ }, async (args) => {
+          const source = await readFile(args.path, 'utf8');
+          const bootstrap =
+            "if (isNode) isPthread = (await import('worker_threads')).workerData === 'em-pthread';";
+          if (source.split(bootstrap).length !== 2)
+            throw new Error('Pinned thread bootstrap changed');
+          const allocation = 'new WebAssembly.Memory({initial:256,maximum:65536,shared:!0})';
+          if (source.split(allocation).length !== 2)
+            throw new Error('Pinned memory allocation changed');
+          return {
+            loader: 'js',
+            contents: source
+              .replace(bootstrap, 'isPthread = false;')
+              .replace(allocation, 'new WebAssembly.Memory({initial:256,maximum:1536,shared:!0})'),
+          };
+        });
+        b.onResolve({ filter: /^ort-compiled-wasm$/ }, () => ({
+          path: './ort.wasm',
+          external: true,
+        }));
+        b.onLoad({ filter: /wasm-utils-import\.ts$/ }, () => ({
+          loader: 'js',
+          resolveDir: path.join(ort, 'lib/wasm'),
+          contents: `
+      import factory from '../../dist/ort-wasm-simd-threaded.mjs';
+      import compiled from 'ort-compiled-wasm';
+      export const scriptSrc = undefined;
+      export const isEsmImportMetaUrlHardcodedAsFileUri = false;
+      export const inferWasmPathPrefixFromScriptSrc = () => undefined;
+      export const importProxyWorker = () => { throw new Error('Proxy disabled'); };
+      export const importWasmModule = async () => [undefined, config => {
+        return factory({...config, instantiateWasm(imports, ready) {
+          const instance = new WebAssembly.Instance(compiled, imports);
+          ready(instance, compiled);
+          return instance.exports;
+        }});
+      }];
+    `,
+        }));
+      },
+    },
+  ],
+});
+const js = await readFile('build/index.js');
+const wasm = await readFile('build/ort.wasm');
+const evidence = {
+  jsBytes: js.length,
+  wasmBytes: wasm.length,
+  gzip9Bytes: gzipSync(js, { level: 9 }).length + gzipSync(wasm, { level: 9 }).length,
+  uncompressedBundleBytes: js.length + wasm.length,
+  freeBundleLimitBytes: 64 * 1024 * 1024,
+  wasmMemoryCapBytes: 96 * 1024 * 1024,
+};
+await writeFile('build/build-info.json', JSON.stringify(evidence, null, 2) + '\n');
+console.log(JSON.stringify(evidence));

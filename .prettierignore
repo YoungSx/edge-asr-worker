@@ -1,0 +1,14 @@
+node_modules/
+.venv/
+.wrangler/
+models/
+build/
+private/
+research/
+test/output/
+docs/evidence/
+wrangler.local.jsonc
+package-lock.json
+LICENSE
+*.f32
+*.wav

@@ -1,0 +1,16 @@
+/node_modules/
+/.venv/
+/.wrangler/
+/models/
+/build/
+/private/
+/research/
+/test/output/
+/wrangler.local.jsonc
+/.dev.vars*
+!/.dev.vars.example
+/.env*
+/deployment.json
+*.log
+__pycache__/
+.DS_Store

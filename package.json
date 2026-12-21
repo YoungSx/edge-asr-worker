@@ -1,0 +1,40 @@
+{
+  "name": "edge-asr-worker",
+  "version": "0.1.0",
+  "description": "Self-hosted speech recognition API on Cloudflare Workers with SQLite Durable Objects, single-threaded WASM, and Static Assets.",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare:models": "node scripts/prepare-models.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:local": "node scripts/run-local.mjs",
+    "deploy": "npm run build && wrangler deploy --config wrangler.jsonc",
+    "check:format": "prettier --check .",
+    "format": "prettier --write .",
+    "check:repository": "node scripts/check-repository.mjs",
+    "check": "npm run check:format && npm run check:repository",
+    "test:cloud": "node scripts/run-cloud.mjs"
+  },
+  "dependencies": {
+    "onnxruntime-web": "1.23.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "miniflare": "5.20261216.0",
+    "wrangler": "4.104.0",
+    "prettier": "3.8.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YoungSx/edge-asr-worker.git"
+  },
+  "homepage": "https://github.com/YoungSx/edge-asr-worker",
+  "bugs": {
+    "url": "https://github.com/YoungSx/edge-asr-worker/issues"
+  }
+}

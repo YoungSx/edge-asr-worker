@@ -1,0 +1,114 @@
+{
+  "checkedUtcDate": "2026-12-21",
+  "runtime": "onnxruntime-web@1.23.2",
+  "nativeReference": "sherpa-onnx@2.0.4; onnxruntime@1.23.2; kaldi-native-fbank@1.24.0",
+  "wranglerVersion": "4.104.0",
+  "files": [
+    {
+      "path": "package.json",
+      "bytes": 488,
+      "sha256": "226a8dd3505381f875e94ff06670940f1bc02c0243abd2a9cf5914cf20b65bec"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 96188,
+      "sha256": "0d0db9ab16e50c8648b282731dad29592da15c688f5438833d3688dce7042580"
+    },
+    {
+      "path": "wrangler.jsonc",
+      "bytes": 769,
+      "sha256": "e539b099651f3476fdb999d2eae4088f2dc79dd714903f749fb941833d29e5c7"
+    },
+    {
+      "path": "build/index.js",
+      "bytes": 77155,
+      "sha256": "e6a86af9ac5d1a1b0feae529c78f1cb9529c211804a2e68f675c3b07d94208df"
+    },
+    {
+      "path": "build/ort.wasm",
+      "bytes": 11905541,
+      "sha256": "45eaee27761ad883742a8d4b8fce1538d60ce43b51adf1726fafccc59b8c1a15"
+    },
+    {
+      "path": "src/audio.mjs",
+      "bytes": 5270,
+      "sha256": "b3eae7dc616746ae057fc03f0bc578f3e79ec2cf255b921f4df97f90c69f9c85"
+    },
+    {
+      "path": "src/engine.mjs",
+      "bytes": 5735,
+      "sha256": "51950316813235dde6875c284ac7501548c3d1376898cd8c36ec901857ad4832"
+    },
+    {
+      "path": "src/fbank.mjs",
+      "bytes": 2330,
+      "sha256": "c0214424323bcc1d2b6ba60a76995f8d8c1542029520bf50838140782f222c3c"
+    },
+    {
+      "path": "src/quota.mjs",
+      "bytes": 1335,
+      "sha256": "08846490863d66d057f368c3cbefa58ca8e6b64a008fec8e5f1d9c4fddec0f29"
+    },
+    {
+      "path": "src/worker.mjs",
+      "bytes": 3167,
+      "sha256": "8543c0b89e355f04ec16818641d970a6062281e2a011dc05061ee53e7737adf2"
+    },
+    {
+      "path": "scripts/build.mjs",
+      "bytes": 4336,
+      "sha256": "38a63d589689ed031d953beeb7455bfe484bc79bf2007e9b57bc0afd238782a5"
+    },
+    {
+      "path": "scripts/compare.mjs",
+      "bytes": 338,
+      "sha256": "e0060f8bf8eb3d27f337625b1aea15c080f300f2463cdf08d6ed7b67858bc058"
+    },
+    {
+      "path": "scripts/prepare-models.py",
+      "bytes": 2797,
+      "sha256": "86fa2a29b15b67323d943715bc7d7b6b76bab3e88356c8fd4e31d1cc9cb275e4"
+    },
+    {
+      "path": "scripts/reference.py",
+      "bytes": 4595,
+      "sha256": "0e67be854bfd9832804c71887992657a41930b93325b470b775bd7da51f4f2b9"
+    },
+    {
+      "path": "scripts/requirements.txt",
+      "bytes": 79,
+      "sha256": "a4c646eef7640da1faab4f0d4928eec88ec1393029ba5630f143179452498770"
+    },
+    {
+      "path": "scripts/research-platform.py",
+      "bytes": 1277,
+      "sha256": "5b010510387ead221378037ec3b03dc83ddb0a74189c9e73d2c3956b1e3f38a7"
+    },
+    {
+      "path": "scripts/run-cloud.mjs",
+      "bytes": 3968,
+      "sha256": "bb3380384af0c812cf8be7dc3276e89e510da0d7a41394eee1b8dd12f52ea161"
+    },
+    {
+      "path": "scripts/run-local.mjs",
+      "bytes": 2672,
+      "sha256": "d0d04d5e2dd94052b8f4431551ab4a802291d628e8c92ff69ff0e64749373103"
+    },
+    {
+      "path": "scripts/summarize.mjs",
+      "bytes": 6490,
+      "sha256": "8d2e1a3a7e4b3e9c4f75b36f32aebaf11a0db37bd6a9d27c8a8796f19c07e537"
+    },
+    {
+      "path": "test/audio.test.mjs",
+      "bytes": 2351,
+      "sha256": "814c161a2a022e73287de3b893691a4d540648a24a1aff2c5f13d920327621c0"
+    },
+    {
+      "path": "test/quota.test.mjs",
+      "bytes": 1540,
+      "sha256": "8586cfb88e7e0c0853d41ad0f0e66a06a43f5f58fc83b845bccf0e28284ac688"
+    }
+  ],
+  "privateDeploymentMetadataOmitted": true
+}

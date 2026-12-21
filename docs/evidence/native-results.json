@@ -1,0 +1,27 @@
+[
+  {
+    "id": "0",
+    "duration": 5.6115,
+    "nativeSeconds": 0.21653758874163032,
+    "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+    "source": "pinned upstream human speech",
+    "featureFrames": 591
+  },
+  {
+    "id": "1",
+    "duration": 5.1530625,
+    "nativeSeconds": 0.18976359395310283,
+    "text": "重点呢想谈三个问题首先呢就是这一轮全球金融动量的表现",
+    "source": "pinned upstream human speech",
+    "featureFrames": 545
+  },
+  {
+    "id": "speech-15",
+    "duration": 15.0,
+    "nativeSeconds": 0.5592217594385147,
+    "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是呢如果",
+    "source": "upstream 0.wav repeated and clipped to 15 seconds",
+    "ort1232Text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢做了介绍那么我想说的是呢如果",
+    "featureFrames": 1530
+  }
+]

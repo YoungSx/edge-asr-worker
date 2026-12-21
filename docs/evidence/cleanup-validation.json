@@ -1,0 +1,226 @@
+{
+  "verifiedUtc": "2026-12-21T14:52:22.343207+00:00",
+  "cleanSourceCI": {
+    "publicFiles": 59,
+    "cloudflareCredentials": "removed from child environment",
+    "steps": [
+      {
+        "command": "npm ci --no-audit --no-fund",
+        "exitCode": 0
+      },
+      {
+        "command": "npm run check",
+        "exitCode": 0
+      },
+      {
+        "command": "npm test",
+        "exitCode": 0
+      },
+      {
+        "command": "npm run prepare:models",
+        "exitCode": 0
+      },
+      {
+        "command": "npm run build",
+        "exitCode": 0
+      },
+      {
+        "command": "npm run test:local",
+        "exitCode": 0
+      },
+      {
+        "command": "git diff --exit-code",
+        "exitCode": 0
+      }
+    ]
+  },
+  "cloudChecks": [
+    {
+      "id": "health",
+      "status": 200,
+      "clientWallMs": 286.35546,
+      "wasmMemoryBytes": null,
+      "workerdTextMatch": null,
+      "nativeTextMatch": null
+    },
+    {
+      "id": "unauthorized",
+      "status": 401,
+      "clientWallMs": 46.17143900000002,
+      "wasmMemoryBytes": null,
+      "workerdTextMatch": null,
+      "nativeTextMatch": null
+    },
+    {
+      "id": "private-assets",
+      "status": 404,
+      "clientWallMs": 22.836119999999994,
+      "wasmMemoryBytes": null,
+      "workerdTextMatch": null,
+      "nativeTextMatch": null
+    },
+    {
+      "id": "speech-0",
+      "status": 200,
+      "clientWallMs": 5180.277848,
+      "wasmMemoryBytes": 75890688,
+      "workerdTextMatch": true,
+      "nativeTextMatch": true
+    },
+    {
+      "id": "speech-1",
+      "status": 200,
+      "clientWallMs": 1173.8565930000004,
+      "wasmMemoryBytes": 75890688,
+      "workerdTextMatch": true,
+      "nativeTextMatch": true
+    },
+    {
+      "id": "speech-speech-15",
+      "status": 200,
+      "clientWallMs": 3379.6065070000004,
+      "wasmMemoryBytes": 75890688,
+      "workerdTextMatch": true,
+      "nativeTextMatch": false
+    },
+    {
+      "id": "silence-15s",
+      "status": 200,
+      "clientWallMs": 4121.821013999999,
+      "wasmMemoryBytes": 75890688,
+      "workerdTextMatch": null,
+      "nativeTextMatch": null
+    },
+    {
+      "id": "repeat-text",
+      "status": 200,
+      "clientWallMs": 1086.6633060000004,
+      "wasmMemoryBytes": 75890688,
+      "workerdTextMatch": null,
+      "nativeTextMatch": null
+    },
+    {
+      "id": "raw-pcm",
+      "status": 200,
+      "clientWallMs": 983.2638050000005,
+      "wasmMemoryBytes": 75890688,
+      "workerdTextMatch": null,
+      "nativeTextMatch": null
+    },
+    {
+      "id": "audio-too-long",
+      "status": 400,
+      "clientWallMs": 174.1292169999997,
+      "wasmMemoryBytes": null,
+      "workerdTextMatch": null,
+      "nativeTextMatch": null
+    },
+    {
+      "id": "invalid-wav",
+      "status": 400,
+      "clientWallMs": 225.57452700000067,
+      "wasmMemoryBytes": null,
+      "workerdTextMatch": null,
+      "nativeTextMatch": null
+    },
+    {
+      "id": "oversize-stream",
+      "status": 413,
+      "clientWallMs": 128.87741499999902,
+      "wasmMemoryBytes": null,
+      "workerdTextMatch": null,
+      "nativeTextMatch": null
+    },
+    {
+      "id": "invalid-model",
+      "status": 400,
+      "clientWallMs": 287.01589899999817,
+      "wasmMemoryBytes": null,
+      "workerdTextMatch": null,
+      "nativeTextMatch": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "build/index.js",
+      "bytes": 77718,
+      "sha256": "cfb300f9c6318c8b763a0b454be5da78196648ed4d91399a37a96ee1a83e4a53"
+    },
+    {
+      "path": "build/ort.wasm",
+      "bytes": 11905541,
+      "sha256": "45eaee27761ad883742a8d4b8fce1538d60ce43b51adf1726fafccc59b8c1a15"
+    }
+  ],
+  "sources": [
+    {
+      "path": "config/model.json",
+      "bytes": 2022,
+      "sha256": "d0a6f7a9d8ff0460d12dc63b6fbd81ee90ebd68623056f28eaaf94c5e4bb8bfa"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 96849,
+      "sha256": "24dda991bba544ff514e6894462339e0642d8216f5e8507fd784212db76251d6"
+    },
+    {
+      "path": "package.json",
+      "bytes": 1274,
+      "sha256": "852ee38a3aed6f45cbedb400e3349db404f6310576312ade15845f1b3642e3dc"
+    },
+    {
+      "path": "scripts/build.mjs",
+      "bytes": 3796,
+      "sha256": "23e4731d0daf509372c83a8d9dbc45f52287570679e95c74f1b9476d9b9d657e"
+    },
+    {
+      "path": "src/audio.mjs",
+      "bytes": 5523,
+      "sha256": "8f8f0f8d7aaa57d4802b1dd7336adc3dfc31184581572d763bb488d6021990f5"
+    },
+    {
+      "path": "src/engine.mjs",
+      "bytes": 4501,
+      "sha256": "189c7e662aad2d17e568d1d7fc7b6464ec0a461fbe17a0a427ebb12d7e4b0870"
+    },
+    {
+      "path": "src/errors.mjs",
+      "bytes": 1199,
+      "sha256": "0a45e2e8aa3e97efed9a4f6a75acf868830919d7fd114334bdb60997277728e4"
+    },
+    {
+      "path": "src/fbank.mjs",
+      "bytes": 2938,
+      "sha256": "72be3555be4ee70e55854858d7b3dee872a1857c8065aa8ac099dc9bbd444ad5"
+    },
+    {
+      "path": "src/model-assets.mjs",
+      "bytes": 1913,
+      "sha256": "0db48b29577bdaa2f8f20a2ca349ea063312a25f71223832b5690b6e4023bc97"
+    },
+    {
+      "path": "src/quota.mjs",
+      "bytes": 1474,
+      "sha256": "ae354d2726289978426abfe1ccc5d035ae7920ed13dafd502f972b6f0c7cfc82"
+    },
+    {
+      "path": "src/runtime.mjs",
+      "bytes": 664,
+      "sha256": "50f5802a63309cdcb5980395688ed0225e3bc02a2fc54ee666c633bab32c8a86"
+    },
+    {
+      "path": "src/worker.mjs",
+      "bytes": 3086,
+      "sha256": "271dc08f28674478ebc4315a321bb985d113bc1f5e50791a4f22ac7475f38253"
+    }
+  ],
+  "privateDeploymentMetadataOmitted": true,
+  "freeAccountIndependentlyConfirmed": false,
+  "totalIsolateMemoryMeasured": false,
+  "cerMeasured": false,
+  "publication": {
+    "projectName": "edge-asr-worker",
+    "metadataUpdatedUtc": "2026-12-21T15:39:34.422857+00:00",
+    "runtimeArtifactsMatchValidatedBuild": true
+  }
+}

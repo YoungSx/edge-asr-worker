@@ -1,0 +1,29 @@
+{
+  "checked_utc_date": "2026-12-21",
+  "sources": [
+    {
+      "name": "do-limits",
+      "url": "https://developers.cloudflare.com/durable-objects/platform/limits/index.md",
+      "bytes": 16587,
+      "sha256": "e6e227027a26631c2a4f82d1d4aab7e8d10298ba9bf0939bd370a3b2bdd5df93"
+    },
+    {
+      "name": "do-pricing",
+      "url": "https://developers.cloudflare.com/durable-objects/platform/pricing/index.md",
+      "bytes": 20522,
+      "sha256": "5088fb4ffcc63085a8ef4a59a16cd1e02027cc660ef20652e667e59c50a30425"
+    },
+    {
+      "name": "worker-limits",
+      "url": "https://developers.cloudflare.com/workers/platform/limits/index.md",
+      "bytes": 29400,
+      "sha256": "b959f2a030ad3c81d98c7acbf1bbddc5965bb556de9d6af647f884583c2b195f"
+    },
+    {
+      "name": "wasm",
+      "url": "https://developers.cloudflare.com/workers/runtime-apis/webassembly/index.md",
+      "bytes": 5998,
+      "sha256": "cd14808a288ae1685ff784e6cc1decf73bfe3a9fa1eacd0814237caac5fcc25e"
+    }
+  ]
+}

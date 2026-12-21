@@ -1,0 +1,184 @@
+[
+  {
+    "id": "health",
+    "status": 200,
+    "wallMs": 301.17560100000003,
+    "clientStartUtc": "2026-12-21T13:34:55.073Z",
+    "clientEndUtc": "2026-12-21T13:34:55.375Z",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\"status\":\"ok\",\"experimental\":true,\"model\":\"zipformer-zh\",\"max_audio_seconds\":15}"
+  },
+  {
+    "id": "unauthorized",
+    "status": 401,
+    "wallMs": 37.59341499999999,
+    "clientStartUtc": "2026-12-21T13:34:55.377Z",
+    "clientEndUtc": "2026-12-21T13:34:55.415Z",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\"error\":{\"message\":\"Invalid API key.\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":\"invalid_api_key\"}}"
+  },
+  {
+    "id": "private-assets",
+    "status": 404,
+    "wallMs": 22.029641999999967,
+    "clientStartUtc": "2026-12-21T13:34:55.416Z",
+    "clientEndUtc": "2026-12-21T13:34:55.438Z",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\"error\":{\"message\":\"Unknown endpoint.\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":\"not_found\"}}"
+  },
+  {
+    "id": "speech-0",
+    "status": 200,
+    "wallMs": 4752.995654,
+    "clientStartUtc": "2026-12-21T13:34:55.440Z",
+    "clientEndUtc": "2026-12-21T13:35:00.193Z",
+    "headers": {
+      "content-type": "application/json",
+      "x-audio-duration": "5.6115",
+      "x-daily-attempt": "6",
+      "x-inference-chunks": "18",
+      "x-model-load-max-chunk-bytes": "4096",
+      "x-wasm-memory-bytes": "75890688"
+    },
+    "body": "{\"text\":\"对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢\"}",
+    "nativeTextMatch": true,
+    "nativeCharacterDistance": 0,
+    "workerdTextMatch": true
+  },
+  {
+    "id": "speech-1",
+    "status": 200,
+    "wallMs": 1803.9316130000007,
+    "clientStartUtc": "2026-12-21T13:35:00.195Z",
+    "clientEndUtc": "2026-12-21T13:35:01.999Z",
+    "headers": {
+      "content-type": "application/json",
+      "x-audio-duration": "5.1530625",
+      "x-daily-attempt": "7",
+      "x-inference-chunks": "16",
+      "x-model-load-max-chunk-bytes": "4096",
+      "x-wasm-memory-bytes": "75890688"
+    },
+    "body": "{\"text\":\"重点呢想谈三个问题首先呢就是这一轮全球金融动量的表现\"}",
+    "nativeTextMatch": true,
+    "nativeCharacterDistance": 0,
+    "workerdTextMatch": true
+  },
+  {
+    "id": "speech-speech-15",
+    "status": 200,
+    "wallMs": 3671.2810359999994,
+    "clientStartUtc": "2026-12-21T13:35:02.002Z",
+    "clientEndUtc": "2026-12-21T13:35:05.673Z",
+    "headers": {
+      "content-type": "application/json",
+      "x-audio-duration": "15",
+      "x-daily-attempt": "8",
+      "x-inference-chunks": "47",
+      "x-model-load-max-chunk-bytes": "4096",
+      "x-wasm-memory-bytes": "75890688"
+    },
+    "body": "{\"text\":\"对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢对我做了介绍那么我想说的大家如果\"}",
+    "nativeTextMatch": false,
+    "nativeCharacterDistance": 2,
+    "workerdTextMatch": true
+  },
+  {
+    "id": "silence-15s",
+    "status": 200,
+    "wallMs": 2736.322567000001,
+    "clientStartUtc": "2026-12-21T13:35:05.676Z",
+    "clientEndUtc": "2026-12-21T13:35:08.412Z",
+    "headers": {
+      "content-type": "application/json",
+      "x-audio-duration": "15",
+      "x-daily-attempt": "9",
+      "x-inference-chunks": "47",
+      "x-model-load-max-chunk-bytes": "4096",
+      "x-wasm-memory-bytes": "75890688"
+    },
+    "body": "{\"text\":\"\"}"
+  },
+  {
+    "id": "repeat-text",
+    "status": 200,
+    "wallMs": 1005.747867,
+    "clientStartUtc": "2026-12-21T13:35:08.414Z",
+    "clientEndUtc": "2026-12-21T13:35:09.419Z",
+    "headers": {
+      "content-type": "text/plain; charset=utf-8",
+      "x-audio-duration": "5.6115",
+      "x-daily-attempt": "10",
+      "x-inference-chunks": "18",
+      "x-model-load-max-chunk-bytes": "4096",
+      "x-wasm-memory-bytes": "75890688"
+    },
+    "body": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+  },
+  {
+    "id": "raw-pcm",
+    "status": 200,
+    "wallMs": 1047.289155999999,
+    "clientStartUtc": "2026-12-21T13:35:09.428Z",
+    "clientEndUtc": "2026-12-21T13:35:10.475Z",
+    "headers": {
+      "content-type": "application/json",
+      "x-audio-duration": "5.6115",
+      "x-daily-attempt": "11",
+      "x-inference-chunks": "18",
+      "x-model-load-max-chunk-bytes": "4096",
+      "x-wasm-memory-bytes": "75890688"
+    },
+    "body": "{\"text\":\"对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢\"}"
+  },
+  {
+    "id": "audio-too-long",
+    "status": 400,
+    "wallMs": 149.08550300000024,
+    "clientStartUtc": "2026-12-21T13:35:10.477Z",
+    "clientEndUtc": "2026-12-21T13:35:10.626Z",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\"error\":{\"message\":\"Audio may not exceed 15 seconds.\",\"type\":\"invalid_request_error\",\"param\":\"file\",\"code\":\"audio_too_long\"}}"
+  },
+  {
+    "id": "invalid-wav",
+    "status": 400,
+    "wallMs": 216.5865470000008,
+    "clientStartUtc": "2026-12-21T13:35:10.628Z",
+    "clientEndUtc": "2026-12-21T13:35:10.845Z",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\"error\":{\"message\":\"Expected a PCM WAV file.\",\"type\":\"invalid_request_error\",\"param\":\"file\",\"code\":\"invalid_audio\"}}"
+  },
+  {
+    "id": "oversize-stream",
+    "status": 413,
+    "wallMs": 223.32337499999994,
+    "clientStartUtc": "2026-12-21T13:35:10.846Z",
+    "clientEndUtc": "2026-12-21T13:35:11.069Z",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\"error\":{\"message\":\"Request is too large.\",\"type\":\"invalid_request_error\",\"param\":\"file\",\"code\":\"audio_too_large\"}}"
+  },
+  {
+    "id": "invalid-model",
+    "status": 400,
+    "wallMs": 186.20155899999918,
+    "clientStartUtc": "2026-12-21T13:35:11.071Z",
+    "clientEndUtc": "2026-12-21T13:35:11.257Z",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\"error\":{\"message\":\"model must be zipformer-zh.\",\"type\":\"invalid_request_error\",\"param\":\"model\",\"code\":\"invalid_model\"}}"
+  }
+]

@@ -1,0 +1,93 @@
+// Kaldi-compatible 80-bin Fbank: 25 ms Povey window, 10 ms shift,
+// dither=0, snip_edges=false, low_freq=20, high_freq=7600, normalized samples.
+const N = 512,
+  W = 400,
+  SHIFT = 160,
+  BINS = 80;
+const mel = (hz) => 1127 * Math.log(1 + hz / 700);
+const window = Float64Array.from({ length: W }, (_, i) =>
+  Math.pow(0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (W - 1)), 0.85),
+);
+const low = mel(20),
+  high = mel(7600),
+  step = (high - low) / (BINS + 1);
+const filters = Array.from({ length: BINS }, (_, b) => {
+  const left = low + b * step,
+    center = left + step,
+    right = center + step;
+  const weights = [];
+  for (let k = 0; k < N / 2; k++) {
+    const m = mel((k * 16000) / N);
+    if (m > left && m < right)
+      weights.push([
+        k,
+        m <= center ? (m - left) / (center - left) : (right - m) / (right - center),
+      ]);
+  }
+  return weights;
+});
+function fft(re, im) {
+  for (let i = 1, j = 0; i < N; i++) {
+    let bit = N >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+      [im[i], im[j]] = [im[j], im[i]];
+    }
+  }
+  for (let size = 2; size <= N; size *= 2) {
+    const a = (-2 * Math.PI) / size,
+      c = Math.cos(a),
+      s = Math.sin(a);
+    for (let start = 0; start < N; start += size) {
+      let wr = 1,
+        wi = 0;
+      for (let j = 0; j < size / 2; j++) {
+        const p = start + j,
+          q = p + size / 2,
+          tr = wr * re[q] - wi * im[q],
+          ti = wr * im[q] + wi * re[q];
+        re[q] = re[p] - tr;
+        im[q] = im[p] - ti;
+        re[p] += tr;
+        im[p] += ti;
+        const t = wr * c - wi * s;
+        wi = wr * s + wi * c;
+        wr = t;
+      }
+    }
+  }
+}
+export function fbank(samples, tailSeconds = 0.3) {
+  const length = samples.length + Math.round(tailSeconds * 16000);
+  const frames = Math.floor((length + SHIFT / 2) / SHIFT);
+  const result = new Float32Array(frames * BINS);
+  const re = new Float64Array(N),
+    im = new Float64Array(N),
+    frame = new Float64Array(W);
+  for (let f = 0; f < frames; f++) {
+    const start = f * SHIFT + SHIFT / 2 - W / 2;
+    let mean = 0;
+    for (let j = 0; j < W; j++) {
+      let index = start + j;
+      while (index < 0 || index >= length) index = index < 0 ? -index - 1 : 2 * length - 1 - index;
+      frame[j] = index < samples.length ? samples[index] : 0;
+      mean += frame[j];
+    }
+    mean /= W;
+    for (let j = 0; j < W; j++) frame[j] -= mean;
+    for (let j = W - 1; j > 0; j--) frame[j] -= 0.97 * frame[j - 1];
+    frame[0] *= 0.03;
+    re.fill(0);
+    im.fill(0);
+    for (let j = 0; j < W; j++) re[j] = frame[j] * window[j];
+    fft(re, im);
+    for (let b = 0; b < BINS; b++) {
+      let energy = 0;
+      for (const [k, w] of filters[b]) energy += (re[k] * re[k] + im[k] * im[k]) * w;
+      result[f * BINS + b] = Math.log(Math.max(energy, 1.1920928955078125e-7));
+    }
+  }
+  return { data: result, frames };
+}

@@ -1,0 +1,65 @@
+{
+  "id": "csukuangfj/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23",
+  "revision": "204ad334e2e683fd295359930cc16fc0432a23ac",
+  "models": {
+    "encoder": {
+      "filename": "encoder-epoch-99-avg-1.int8.onnx",
+      "bytes": 21621684,
+      "sha256": "1c556ea57cec304e55ec4b72e52c1cc098bb01476ed7d90f3de939fe126487b1",
+      "parts": [
+        {
+          "path": "/encoder.part0",
+          "bytes": 16777216,
+          "sha256": "e210167436a057572cc4dd6f7e2a893262d4c7fa11a0ac1e01e4a22223bc389b"
+        },
+        {
+          "path": "/encoder.part1",
+          "bytes": 4844468,
+          "sha256": "531e01e2c6964ad6c5148afbe7210ba2e92b8b29e76d9df565d4d0713ede9f1a"
+        }
+      ]
+    },
+    "decoder": {
+      "filename": "decoder-epoch-99-avg-1.int8.onnx",
+      "bytes": 1888682,
+      "sha256": "22f123bb8cba9b38974b3df18a3f45e7081f4985ebb2e075d9f21f618c468bbf",
+      "parts": [
+        {
+          "path": "/decoder.part0",
+          "bytes": 1888682,
+          "sha256": "22f123bb8cba9b38974b3df18a3f45e7081f4985ebb2e075d9f21f618c468bbf"
+        }
+      ]
+    },
+    "joiner": {
+      "filename": "joiner-epoch-99-avg-1.int8.onnx",
+      "bytes": 1795562,
+      "sha256": "a7cf9d82757bdcf786059454495a9ca95e4bd7347f72473fc08d794475c36169",
+      "parts": [
+        {
+          "path": "/joiner.part0",
+          "bytes": 1795562,
+          "sha256": "a7cf9d82757bdcf786059454495a9ca95e4bd7347f72473fc08d794475c36169"
+        }
+      ]
+    }
+  },
+  "files": {
+    "tokens.txt": {
+      "bytes": 48697,
+      "sha256": "8b294db9045d6e5f94647f4c1eec1af4da143a75053c399611444b378ff966ac"
+    },
+    "test_wavs/0.wav": {
+      "bytes": 179646,
+      "sha256": "668bf8df51a10027b84d5d8816a1ce11ae93545538dc05cfe2aa6811d399c250"
+    },
+    "test_wavs/1.wav": {
+      "bytes": 164976,
+      "sha256": "30edbabea84ca4c076f5b43bb44495f436f6711319c32a200d3fc5c67c1fee1d"
+    },
+    "README.md": {
+      "bytes": 226,
+      "sha256": "515751f07faad368f0863ae41773ff09635eba5920122d549abb8e45d5c88282"
+    }
+  }
+}
