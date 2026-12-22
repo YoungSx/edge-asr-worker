@@ -1,0 +1,147 @@
+{
+  "checkedUtc": "2026-12-22T06:30:21.558Z",
+  "scope": "OpenAI SDK 7.80.0 against actual local workerd and the pinned Chinese model; offline failure injection for terminal errors.",
+  "offlineTests": 49,
+  "fileCases": [
+    {
+      "id": "openai-request-fields",
+      "languageHint": "zh",
+      "keywordBias": true,
+      "clientRequestIdValidation": true,
+      "structuredErrors": 5
+    },
+    {
+      "id": "openai-sdk",
+      "model": "zipformer-zh",
+      "timestampWords": 26,
+      "streamEvents": 14,
+      "cancellationRecovery": true,
+      "cancellationRecoveryMs": 1786.1531779999996
+    },
+    {
+      "id": "openai-configured-vad",
+      "duration": 32,
+      "segments": 1,
+      "legacyDefaultSegments": 2
+    },
+    {
+      "id": "openai-auto-chunking-sse",
+      "events": 13,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+      "referenceCharacterEdits": 0
+    },
+    {
+      "id": "openai-sse-punctuation",
+      "events": 3,
+      "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是如果对我的研究感兴趣呢对我做了介绍说的是呢如果。对我做了介绍啊我想说的是呢大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是呢如果对我的研究感兴趣呢对我做了介绍那么我想说的大家如果对我。"
+    },
+    {
+      "id": "openai-keywords",
+      "matchesLegacyBias": true,
+      "text": "重点呢想谈三个问题首先呢就是这一轮全球金融动荡的表现"
+    }
+  ],
+  "realtimeCases": [
+    {
+      "id": "24khz-resampling",
+      "samples": 89784,
+      "ffmpegRmse": 0.00009957853429674635
+    },
+    {
+      "id": "session-validation-recovery",
+      "resamplerTailRejected": true,
+      "vocabularyParam": "keywords",
+      "settingsPreserved": true
+    },
+    {
+      "id": "official-sdk-realtime",
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+      "deltas": 13,
+      "firstDeltaMs": 663.584832,
+      "uploadEndedMs": 5611.002327,
+      "busyStatus": 429
+    },
+    {
+      "id": "clear-and-second-turn",
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+      "audioSeconds": 5.610874567999999,
+      "orderedItems": true
+    },
+    {
+      "id": "server-vad",
+      "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+      "referenceCharacterEdits": 1
+    },
+    {
+      "id": "vad-silence-commit",
+      "text": "",
+      "usageSeconds": 1
+    },
+    {
+      "id": "reusable-client-secret",
+      "connections": 2,
+      "configuredSession": true
+    },
+    {
+      "id": "default-sse-and-http-recovery",
+      "streamEvents": 14,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+    }
+  ],
+  "legacyEndurance": {
+    "checkedUtc": "2026-12-22T06:26:55.825Z",
+    "audioSeconds": 600,
+    "wallSeconds": 71.90539238100001,
+    "segments": 91,
+    "completeUtterances": 90,
+    "maxReferenceCharacterEdits": 1,
+    "partialEvents": 478,
+    "wasmBytes": 75890688,
+    "orderedTimeline": true,
+    "recoveryStatus": 200,
+    "scope": "Actual workerd WebSocket and model inference; audio sent faster than realtime. The 600-second wall timer is separately tested with the protocol clock."
+  },
+  "localResourceAccounting": {
+    "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+    "samples": 49,
+    "peak": {
+      "allocated": 27346476,
+      "usedSize": 6891560,
+      "totalSize": 13602816,
+      "embedderHeapUsedSize": 259672,
+      "backingStorageSize": 13483988
+    },
+    "sharedWasmBytes": 75890688,
+    "compiledBytes": 12759467,
+    "accountedMemoryBytes": 115996631,
+    "limitations": [
+      "Shared WASM is omitted by backingStorageSize and added separately.",
+      "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+      "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+    ]
+  },
+  "sourceHashes": {
+    "src/audio.mjs": "3b7b03f6ff1d77028b9364fa97948f433d7cc6c99b3ee592246ecd4c88eb4478",
+    "src/text.mjs": "a033da846066dd8c9e8483f9e92bd1edf69d01658ab0631c07a81ae9c6c1f80e",
+    "src/vad.mjs": "ccc1749ba20851f0035b4bf15b2ec8a6d7d3d762b9d2fe723cc08db8081702c5",
+    "src/engine.mjs": "0971c98a52c055c3ca90349073ca73b36f5417fe3dae546eb044e720d0060c71",
+    "src/openai-realtime.mjs": "822e8234823f534b82d6a60efe043f9480c1922c69b830131b8bf279baaaec9e",
+    "src/worker.mjs": "2b9cd1366f08a2644aa51afc56b4b945055c174f507fc8805210b54ec60343a2",
+    "scripts/run-features.mjs": "a0c7aed8f215bb5ae391463f1a31f3569ed2f6d3228fdfe47360c8d178f21fd7",
+    "scripts/run-openai-realtime.mjs": "b287e96f241e1004276b5a1cb44780988fcc251273e10bb23f5e0f0fa63afba5",
+    "test/audio.test.mjs": "4c5ef2415b1b97d8e8417e414662afe1d1d35174b492fdd0496cf1ec78d57f03",
+    "test/openai-realtime.test.mjs": "80f39ee9ec0eb539135472ae2acdf05ad348e5b4d9845361041164abcb020743",
+    "test/streaming.test.mjs": "b5950983615209a3bf412c211e4b16936b64cd254d40c35d7c574c21a97ff547"
+  },
+  "artifactHashes": {
+    "index.js": "d8baa0b7b9f5119f111b8fa13b62c0259649529be59e1a4bc8d4417b66f95b87",
+    "ort.wasm": "45eaee27761ad883742a8d4b8fce1538d60ce43b51adf1726fafccc59b8c1a15",
+    "codecs.wasm": "d1b6f3c37a39422166b17c36ea6a381640b2a191a29ffbb310039cfdbba70e7b"
+  },
+  "boundaries": [
+    "This revision has local workerd verification; previously deployed source and cloud telemetry do not certify these later changes.",
+    "languages accepts only zh; keywords use bounded contextual token bias.",
+    "auto uses bounded RMS loudness normalization and energy VAD. Model-specific decoding is unchanged.",
+    "Per-item inference and EOS failures are fault-injected offline; real-model SDK validation covers successful and recoverable-invalid requests."
+  ]
+}

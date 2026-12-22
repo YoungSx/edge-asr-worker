@@ -245,6 +245,7 @@ async function route(request, env) {
 export default {
   async fetch(request, env) {
     const requestId = crypto.randomUUID();
+    const clientRequestId = request.headers.get('X-Client-Request-Id');
     const origin = request.headers.get('Origin'),
       allowed = (env.CORS_ORIGINS ?? '')
         .split(',')
@@ -252,14 +253,26 @@ export default {
         .filter(Boolean)
         .includes(origin);
     let response;
-    if (request.method === 'OPTIONS' && !allowed)
+    if (
+      clientRequestId !== null &&
+      (clientRequestId.length > 512 || /[^\x00-\x7f]/.test(clientRequestId))
+    )
+      response = errorResponse(
+        new ApiError(
+          400,
+          'X-Client-Request-Id must be ASCII and at most 512 characters.',
+          'invalid_parameter',
+          'X-Client-Request-Id',
+        ),
+      );
+    else if (request.method === 'OPTIONS' && !allowed)
       response = errorResponse(new ApiError(403, 'Origin is not allowed.', 'origin_not_allowed'));
     else if (request.method === 'OPTIONS')
       response = new Response(null, {
         status: 204,
         headers: {
           'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+          'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Client-Request-Id',
           'Access-Control-Max-Age': '600',
         },
       });

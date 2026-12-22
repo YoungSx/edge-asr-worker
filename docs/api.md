@@ -15,6 +15,9 @@ Send `multipart/form-data`:
 | `file`                      | Required: PCM WAV, MP3, AAC/M4A, Vorbis OGG or raw `.pcm`                     |
 | `model`                     | Required: `zipformer-zh`                                                      |
 | `language`                  | Optional: `zh`                                                                |
+| `languages[]`               | Optional language-hint array containing only `zh`; use one language field     |
+| `keywords[]`                | Vocabulary array, at most 32 phrases / 256 characters, 1–32 per phrase        |
+| `chunking_strategy`         | Optional `auto`, `null`, or `server_vad` configuration                        |
 | `response_format`           | `json` (default), `text`, `verbose_json`, `srt`, `vtt`                        |
 | `temperature`               | Optional: `0`                                                                 |
 | `punctuation`               | `true` or `false` (default): rule-based punctuation                           |
@@ -27,6 +30,32 @@ Send `multipart/form-data`:
 | `timestamp_granularities[]` | Distinct `word` and/or `segment`; requires `verbose_json`                     |
 
 Unknown fields and repeated scalar fields are rejected. The timestamp array accepts one field per distinct value. Input decoding supports 8–96 kHz, one or two channels, and PCM WAV; stereo is averaged before resampling. Raw `.pcm` is always 16 kHz mono little-endian PCM16. File size is bounded to 2 MiB + 16 KiB including multipart overhead; decoded audio may not exceed 60 seconds. Upload reading has a 10-second deadline.
+
+The standard `keywords` array uses the same bounded contextual bias as `hotwords`. Supply one vocabulary field. `languages=["zh"]` and `language="zh"` are alternative language hints. Conflicting fields return 400 with the relevant `error.param`. Multipart parameters other than `file` must be text parts. The SDK serializes array values as repeated `keywords[]` / `languages[]` fields.
+
+### File chunking
+
+`chunking_strategy="auto"` normalizes decoded audio loudness, then applies energy VAD to select utterance boundaries. Normalization targets -20 dBFS RMS, caps amplification at 20 dB and protects sample peaks at 0.99. Silence remains unchanged. This mode can change recognition text because it changes model input and utterance boundaries.
+
+An object with `type="server_vad"` controls boundaries explicitly. It accepts `threshold` from 0 to 1 (default 0.5), `prefix_padding_ms` from 0 to 1000 (default 300), and `silence_duration_ms` from 20 to 5000 (default 500). Processing uses 20 ms frames. File and realtime VAD share these configuration bounds and defaults. Explicit `server_vad` preserves decoded loudness.
+
+Official SDKs can pass the object directly. Multipart fields use bracketed names such as `chunking_strategy[type]` and `chunking_strategy[silence_duration_ms]`. A JSON-encoded object in the single `chunking_strategy` field is also accepted. Use one representation per request. An omitted strategy preserves existing file behavior; `null` disables file VAD. The existing `vad=true` extension retains its 200 ms pre-roll and 600 ms silence settings. Supply `chunking_strategy` or `vad` per request.
+
+```python
+with open("audio.wav", "rb") as audio:
+    result = client.audio.transcriptions.create(
+        model="zipformer-zh",
+        file=audio,
+        languages=["zh"],
+        keywords=["金融动荡"],
+        response_format="verbose_json",
+        chunking_strategy={
+            "type": "server_vad",
+            "prefix_padding_ms": 200,
+            "silence_duration_ms": 800,
+        },
+    )
+```
 
 JSON returns `{"text":"识别出的中文"}`. Verbose JSON additionally reports `language`, `duration`, `segments`, `timestamp_kind: "token_emission"` and `punctuation_mode`. Each segment contains `id`, `start`, `end`, `text` and `words`; each word contains its model token text and approximate `start`/`end` times in seconds. These are emission times, not forced alignments or necessarily linguistic words.
 
@@ -112,6 +141,8 @@ Errors use `{"error":{"message":"...","type":"invalid_request_error","param":nul
 Busy responses include `Retry-After: 1`; exhausted daily budgets point to the next UTC day. SQLite persists reservations before parsing, including failed and busy attempts. Defaults are 100 attempts and 6,000 reserved seconds per UTC day; each reservation covers 60 seconds. Realtime reserves again whenever audio or active wall time crosses the next minute. This is an application budget, not account-wide billing telemetry.
 
 Every HTTP response and WebSocket upgrade includes a server-generated `X-Request-Id`, including authentication and validation errors. Allowed CORS origins can read this header and `Retry-After`. Request IDs follow the [OpenAI diagnostic convention](https://developers.openai.com/api/reference/overview).
+
+`X-Client-Request-Id` is accepted in requests and allowed in CORS preflights. Values must contain only ASCII and be at most 512 characters. Invalid values return 400 with `error.param="X-Client-Request-Id"` and a server request ID. This service validates the caller's ID; log retention depends on deployment observability settings.
 
 ## Browser access and health
 

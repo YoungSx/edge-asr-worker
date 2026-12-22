@@ -1,4 +1,44 @@
-// Energy endpointing with a noise floor, 200 ms pre-roll and 600 ms hangover.
+import { ApiError } from './errors.mjs';
+
+export const DEFAULT_VAD_CONFIG = {
+  type: 'server_vad',
+  threshold: 0.5,
+  prefix_padding_ms: 300,
+  silence_duration_ms: 500,
+};
+
+export function parseVadConfig(value, current = DEFAULT_VAD_CONFIG, param = 'chunking_strategy') {
+  const fields = ['type', 'threshold', 'prefix_padding_ms', 'silence_duration_ms'];
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    Object.keys(value).some((key) => !fields.includes(key))
+  )
+    throw new ApiError(400, 'Use a server_vad configuration object.', 'invalid_parameter', param);
+  const result = { ...DEFAULT_VAD_CONFIG, ...current, ...value };
+  if (
+    result.type !== 'server_vad' ||
+    !Number.isFinite(result.threshold) ||
+    result.threshold < 0 ||
+    result.threshold > 1 ||
+    !Number.isInteger(result.prefix_padding_ms) ||
+    result.prefix_padding_ms < 0 ||
+    result.prefix_padding_ms > 1000 ||
+    !Number.isInteger(result.silence_duration_ms) ||
+    result.silence_duration_ms < 20 ||
+    result.silence_duration_ms > 5000
+  )
+    throw new ApiError(
+      400,
+      'Use server_vad, threshold 0–1, prefix 0–1000 ms and silence 20–5000 ms.',
+      'invalid_parameter',
+      param,
+    );
+  return result;
+}
+
+// Energy endpointing with an adaptive noise floor and configurable hangover.
 // This is deliberately not a neural speech/noise classifier.
 export class VoiceActivityDetector {
   constructor(options = {}) {

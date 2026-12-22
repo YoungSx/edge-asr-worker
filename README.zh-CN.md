@@ -55,6 +55,8 @@ curl --fail-with-body --max-time 60 \
 
 输出支持 `json`、`text`、`verbose_json`、`srt`、`vtt`。可选 `vad=true` 自动断句；`hotwords='["金融动荡"]'` 和 `hotword_score=3` 提供受限的词汇偏置。`prompt` 是词汇上下文，不是自然语言指令。
 
+官方 SDK 也可直接传入 `languages=["zh"]`、`keywords=["金融动荡"]` 和 `chunking_strategy="auto"` 或 `server_vad` 对象。自动模式先规范响度再断句，对象模式可设置阈值、前置音频和静音时长。详见[文件断句参数](docs/api.md#file-chunking)。
+
 已鉴权的 `GET /v1/models` 返回可用的 `zipformer-zh`。`verbose_json` 支持 `timestamp_granularities[]=word` 和/或 `segment`，响应提供 `X-Request-Id` 用于诊断。
 
 ## 流式调用

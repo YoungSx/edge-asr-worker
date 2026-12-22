@@ -32,6 +32,8 @@ Cargo artifacts live in ignored `research/codec-target`, outside the deployable 
 
 `StreamingTranscriber` optionally adds energy VAD with 200 ms pre-roll and 600 ms hangover. It emits cumulative partials and completed segments, rebuilding acoustic state at detected utterance boundaries. Continuous speech does not reset merely because a packet or 15-second boundary has passed. Long recordings are stitched from completed segments in order.
 
+Standard file `chunking_strategy` settings share the realtime VAD parser and use configurable sensitivity, pre-roll and silence duration. The `auto` strategy applies bounded RMS loudness normalization to decoded samples before feature extraction. An explicit `server_vad` configuration preserves loudness; the older `vad=true` extension retains its original defaults. File `keywords[]` and `languages[]` retain the multipart representation emitted by the official SDK.
+
 Hotwords supply bounded vocabulary-path logit biases; they do not post-replace arbitrary text. Rule punctuation is optional. Token emission times derive from model chunk/frame positions, are clamped to audio duration, and are approximate. SRT/VTT group those emissions into bounded cues.
 
 ## Transport and cleanup

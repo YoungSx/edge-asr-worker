@@ -53,6 +53,8 @@ curl --fail-with-body --max-time 60 \
 
 Responses support JSON, text, verbose JSON with emission timestamps, SRT and VTT. Optional energy VAD handles continuous recordings; bounded hotword bias accepts `hotwords='["金融动荡"]'` and `hotword_score=3`. `prompt` supplies vocabulary context, not instructions.
 
+Official clients can also pass `languages=["zh"]`, `keywords=["金融动荡"]` and `chunking_strategy="auto"` or a `server_vad` object. Auto chunking normalizes loudness before endpointing. See the [file chunking settings](docs/api.md#file-chunking).
+
 Authenticated `GET /v1/models` advertises `zipformer-zh`. Verbose requests accept `timestamp_granularities[]=word` and/or `segment`. Responses include `X-Request-Id` for diagnostics.
 
 For incremental results while a file is decoded:

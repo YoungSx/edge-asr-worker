@@ -119,6 +119,13 @@ export async function parseTranscription(request, decodeAudio) {
     'file',
     'model',
     'language',
+    'languages[]',
+    'keywords[]',
+    'chunking_strategy',
+    'chunking_strategy[type]',
+    'chunking_strategy[threshold]',
+    'chunking_strategy[prefix_padding_ms]',
+    'chunking_strategy[silence_duration_ms]',
     'response_format',
     'temperature',
     'prompt',
@@ -132,17 +139,54 @@ export async function parseTranscription(request, decodeAudio) {
   ]);
   const seen = new Set();
   for (const key of form.keys()) {
-    if (!allowed.has(key) || (seen.has(key) && key !== 'timestamp_granularities[]'))
+    if (!allowed.has(key) || (seen.has(key) && !key.endsWith('[]')))
       throw new ApiError(400, 'Unknown or repeated parameter.', 'invalid_parameter', key);
     seen.add(key);
   }
+  for (const [key, value] of form)
+    if (key !== 'file' && typeof value !== 'string')
+      throw new ApiError(
+        400,
+        'Use text fields for transcription settings.',
+        'invalid_parameter',
+        key,
+      );
   if (form.get('model') !== 'zipformer-zh')
     throw new ApiError(400, 'model must be zipformer-zh.', 'invalid_model', 'model');
   if (form.has('language') && form.get('language') !== 'zh')
     throw new ApiError(400, 'Only zh is supported.', 'invalid_parameter', 'language');
   const values = Object.fromEntries([...form].filter(([key]) => key !== 'file'));
-  if (form.has('timestamp_granularities[]'))
-    values.timestamp_granularities = form.getAll('timestamp_granularities[]');
+  for (const name of ['timestamp_granularities', 'keywords', 'languages'])
+    if (form.has(name + '[]')) values[name] = form.getAll(name + '[]');
+  if (values.languages !== undefined) {
+    if (form.has('language'))
+      throw new ApiError(
+        400,
+        'Send language or languages, not both.',
+        'invalid_parameter',
+        'languages',
+      );
+    if (values.languages.length !== 1 || values.languages[0] !== 'zh')
+      throw new ApiError(400, 'Only ["zh"] is supported.', 'invalid_parameter', 'languages');
+  }
+  const chunkingEntries = [...form].filter(([key]) => key.startsWith('chunking_strategy['));
+  if (chunkingEntries.length) {
+    if (form.has('chunking_strategy'))
+      throw new ApiError(
+        400,
+        'Send one chunking_strategy representation.',
+        'invalid_parameter',
+        'chunking_strategy',
+      );
+    values.chunking_strategy = Object.fromEntries(
+      chunkingEntries.map(([key, value]) => {
+        const name = key.slice('chunking_strategy['.length, -1);
+        if (name !== 'type' && !/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(value))
+          throw new ApiError(400, 'Use numeric VAD settings.', 'invalid_parameter', key);
+        return [name, name === 'type' ? value : Number(value)];
+      }),
+    );
+  }
   const options = parseOptions(values);
   if (form.has('temperature') && form.get('temperature') !== '0')
     throw new ApiError(
@@ -158,5 +202,20 @@ export async function parseTranscription(request, decodeAudio) {
   const decoded = decodeAudio
     ? decodeAudio(audio, file.name)
     : { samples: /\.pcm$/i.test(file.name) ? decodePcm(audio) : decodeWav(audio), codecBytes: 0 };
+  if (options.normalizeAudio) normalizeLoudness(decoded.samples);
   return { ...decoded, options, format: options.format };
+}
+
+// Auto chunking targets -20 dBFS RMS with at most 20 dB gain and peak protection.
+export function normalizeLoudness(samples) {
+  let energy = 0,
+    peak = 0;
+  for (const sample of samples) {
+    energy += sample * sample;
+    peak = Math.max(peak, Math.abs(sample));
+  }
+  const rms = Math.sqrt(energy / samples.length);
+  if (!Number.isFinite(rms) || rms < 1e-6) return;
+  const gain = Math.min(10, 0.1 / rms, 0.99 / peak);
+  for (let i = 0; i < samples.length; i++) samples[i] *= gain;
 }
