@@ -1,5 +1,6 @@
 import { ApiError } from './errors.mjs';
 import { parseOptions } from './text.mjs';
+import { resolveModel, validateModelLanguage } from './capabilities.mjs';
 
 export const MAX_AUDIO_SAMPLES = 60 * 16000;
 export const MAX_BODY_BYTES = 2 * 1024 * 1024 + 16384;
@@ -160,10 +161,8 @@ export async function parseTranscription(request, decodeAudio) {
         'invalid_parameter',
         key,
       );
-  if (form.get('model') !== 'zipformer-zh')
-    throw new ApiError(400, 'model must be zipformer-zh.', 'invalid_model', 'model');
-  if (form.has('language') && form.get('language') !== 'zh')
-    throw new ApiError(400, 'Only zh is supported.', 'invalid_parameter', 'language');
+  const selected = resolveModel(form.get('model'));
+  validateModelLanguage(selected, form.has('language') ? form.get('language') : undefined);
   const values = Object.fromEntries([...form].filter(([key]) => key !== 'file'));
   for (const name of ['known_speaker_names', 'known_speaker_references'])
     if (form.has(name + '[]') || form.has(name))
@@ -202,8 +201,13 @@ export async function parseTranscription(request, decodeAudio) {
         'invalid_parameter',
         'languages',
       );
-    if (values.languages.length !== 1 || values.languages[0] !== 'zh')
-      throw new ApiError(400, 'Only ["zh"] is supported.', 'invalid_parameter', 'languages');
+    if (values.languages.length !== 1 || values.languages[0] !== selected.capabilities.languages[0])
+      throw new ApiError(
+        400,
+        `Only ["${selected.capabilities.languages[0]}"] is supported.`,
+        'invalid_parameter',
+        'languages',
+      );
   }
   const chunkingEntries = [...form].filter(([key]) => key.startsWith('chunking_strategy['));
   if (chunkingEntries.length) {

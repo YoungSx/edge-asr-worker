@@ -38,6 +38,47 @@ export const model = Object.freeze({
   },
 });
 
+export const models = Object.freeze([
+  model,
+  ...['zh', 'en'].map((language) =>
+    Object.freeze({
+      ...model,
+      id: 'moonshine-' + language,
+      created: Date.UTC(2026, language === 'zh' ? 7 : 10, language === 'zh' ? 24 : 2) / 1000,
+      capabilities: {
+        ...model.capabilities,
+        languages: [language],
+        logprobs: 'autoregressive_conditional',
+        timestamps: 'token_commit',
+        contextual_biasing: false,
+        max_segment_audio_seconds: 10,
+      },
+    }),
+  ),
+]);
+
+export function resolveModel(id = MODEL_ID, param = 'model') {
+  const found = models.find((entry) => entry.id === id);
+  if (!found)
+    throw new ApiError(
+      400,
+      'Use model=zipformer-zh, moonshine-zh or moonshine-en.',
+      'invalid_model',
+      param,
+    );
+  return found;
+}
+
+export function validateModelLanguage(selected, language, param = 'language') {
+  if (language !== undefined && !selected.capabilities.languages.includes(language))
+    throw new ApiError(
+      400,
+      `Only ${selected.capabilities.languages[0]} is supported by ${selected.id}.`,
+      'invalid_parameter',
+      param,
+    );
+}
+
 export function unsupportedCapability(message, param = null) {
   return new ApiError(400, message, 'unsupported_model_capability', param);
 }

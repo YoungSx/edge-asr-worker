@@ -20,6 +20,7 @@ export async function loadModelSession(
   let handedToOrt = false;
   try {
     let total = 0;
+    let sinceYield = 0;
     for (const part of entry.parts) {
       const response = await assets.fetch('https://assets.internal' + part.path, { signal });
       if (!response.ok || !response.body) throw new Error('Model asset is unavailable');
@@ -35,6 +36,14 @@ export async function loadModelSession(
           // Reacquire HEAPU8 after every read: memory growth invalidates old views.
           wasm.HEAPU8.set(value, ptr + total + count);
           count += value.length;
+          sinceYield += value.length;
+          if (sinceYield >= 1024 * 1024) {
+            sinceYield = 0;
+            // Model loading must also yield to cancellation and collection;
+            // already-buffered asset reads may otherwise yield only microtasks.
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            signal?.throwIfAborted();
+          }
         }
       } finally {
         await reader.cancel();

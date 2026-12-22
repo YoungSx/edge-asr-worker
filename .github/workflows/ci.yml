@@ -40,6 +40,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
       - run: npm run test:features
+      - run: npm run prepare:benchmark
+      - run: ASR_MODEL_PYTHON=python npm run test:models
       - run: npm run test:codecs
       - run: npm run test:openai
       - run: npm run test:compatibility

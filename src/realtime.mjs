@@ -1,5 +1,6 @@
 import { ApiError, errorBody } from './errors.mjs';
 import { parseOptions } from './text.mjs';
+import { resolveModel } from './capabilities.mjs';
 
 export const MAX_SESSION_SAMPLES = 600 * 16000;
 export const MAX_MESSAGE_BYTES = 32000;
@@ -34,6 +35,7 @@ export function openRealtime(server, { createTranscriber, reserve, release }) {
     clearTimeout(lifetime);
     try {
       transcriber?.dispose();
+      transcriber = undefined;
     } finally {
       release();
     }
@@ -96,18 +98,19 @@ export function openRealtime(server, { createTranscriber, reserve, release }) {
           'hotword_score',
           'prompt',
         ]);
-        if (
-          Object.keys(message).some((k) => !allowed.has(k)) ||
-          message.model !== 'zipformer-zh' ||
-          message.sample_rate !== 16000
-        )
-          throw new ApiError(400, 'Use zipformer-zh and sample_rate=16000.', 'invalid_parameter');
+        if (Object.keys(message).some((k) => !allowed.has(k)) || message.sample_rate !== 16000)
+          throw new ApiError(
+            400,
+            'Use a supported model and sample_rate=16000.',
+            'invalid_parameter',
+          );
+        resolveModel(message.model);
         const options = parseOptions({ ...message, vad: message.vad ?? true });
         transcriber = await createTranscriber(options, controller.signal);
         controller.signal.throwIfAborted();
         send({
           type: 'session.ready',
-          model: 'zipformer-zh',
+          model: options.model,
           sample_rate: 16000,
           max_message_bytes: MAX_MESSAGE_BYTES,
           max_audio_seconds: 600,

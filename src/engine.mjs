@@ -1,12 +1,16 @@
 import manifest from '../models/runtime-manifest.json';
+import moonshineManifest from '../models/moonshine-manifest.json';
 import { StreamingFbank } from './fbank.mjs';
 import { HotwordBias, punctuate } from './text.mjs';
 import { VoiceActivityDetector } from './vad.mjs';
 import { selectedLogProbability } from './probability.mjs';
 import { ort, initializeRuntime, wasmMemoryBytes } from './runtime.mjs';
 import { loadSession, modelLoadMaxChunkBytes } from './model-assets.mjs';
+import { initializeMoonshine } from './moonshine.mjs';
+import { resolveModel } from './capabilities.mjs';
 
 let enginePromise;
+let engineId;
 
 async function initialize(env) {
   await initializeRuntime();
@@ -28,7 +32,17 @@ async function initialize(env) {
     }
     if (tokens.length !== 5537 || Array.from(tokens).some((token) => typeof token !== 'string'))
       throw new Error('Unexpected vocabulary');
-    return { ...sessions, tokens };
+    return {
+      ...sessions,
+      tokens,
+      family: 'zipformer',
+      modelId: 'zipformer-zh',
+      language: 'zh',
+      async release() {
+        await Promise.allSettled(Object.values(sessions).map((session) => session.release()));
+        this.tokens = [];
+      },
+    };
   } catch (error) {
     // Direct ORT models retain their backing allocation until session release.
     // A failed later load must not strand earlier sessions before a retry.
@@ -39,15 +53,30 @@ async function initialize(env) {
   }
 }
 
-export function getEngine(env) {
+export async function getEngine(env, id = 'zipformer-zh') {
+  resolveModel(id);
+  if (enginePromise && engineId !== id) {
+    // The isolate-level active guard prevents a second request during a switch.
+    const previous = await enginePromise;
+    await previous.release();
+    enginePromise = undefined;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
   if (!enginePromise) {
-    enginePromise = initialize(env);
+    engineId = id;
+    enginePromise =
+      id === 'zipformer-zh' ? initialize(env) : initializeMoonshine(env, moonshineManifest[id]);
     void enginePromise.catch(() => {
       enginePromise = undefined;
     });
   }
   return enginePromise;
 }
+
+const createDecoder = (engine, options, signal) =>
+  engine.createDecoder
+    ? engine.createDecoder(options, signal)
+    : new StreamingDecoder(engine, options, signal);
 
 function dispose(tensors) {
   for (const tensor of Object.values(tensors)) tensor.dispose();
@@ -206,10 +235,12 @@ export class StreamingTranscriber {
     this.pending = new Float32Array();
     this.offset = 0;
     this.done = false;
-    if (!options.vad) this.decoder = new StreamingDecoder(engine, options, signal);
+    if (!options.vad) this.decoder = createDecoder(engine, options, signal);
   }
   partial() {
-    return this.segments.map((s) => s.text).join('') + (this.decoder?.text ?? '');
+    return [...this.segments.map((s) => s.text), this.decoder?.text ?? '']
+      .filter(Boolean)
+      .join(this.engine.language === 'en' ? ' ' : '');
   }
   probabilities() {
     return [...this.logprobs, ...(this.decoder?.logprobs ?? [])];
@@ -224,7 +255,7 @@ export class StreamingTranscriber {
       end: Math.min(duration, this.offset + w.end),
     }));
     let text = this.decoder.text;
-    if (this.options.punctuation) text = punctuate(text);
+    if (this.options.punctuation) text = punctuate(text, this.engine.language);
     const segment = {
       id: this.segments.length,
       start: this.offset,
@@ -253,13 +284,38 @@ export class StreamingTranscriber {
       events.push({ type: 'transcription.segment', ...segment });
     }
   }
+  async feed(samples, end, events) {
+    let at = 0;
+    while (at < samples.length) {
+      if (!this.decoder) {
+        this.offset = end - (samples.length - at) / 16000;
+        this.decoder = createDecoder(this.engine, this.options, this.signal);
+      }
+      const remaining =
+        this.decoder.maxSamples === undefined
+          ? samples.length - at
+          : this.decoder.maxSamples - this.decoder.samples;
+      const count = Math.min(samples.length - at, remaining);
+      await this.decoder.push(samples.subarray(at, at + count));
+      at += count;
+      if (
+        this.decoder.maxSamples !== undefined &&
+        this.decoder.samples === this.decoder.maxSamples
+      ) {
+        const boundary = end - (samples.length - at) / 16000;
+        await this.finishSegment(boundary, events);
+        this.offset = boundary;
+        this.decoder = createDecoder(this.engine, this.options, this.signal);
+      }
+    }
+  }
   async push(samples, final = false) {
     if (this.done) throw new Error('Transcription is already finished.');
     this.signal?.throwIfAborted();
     const events = [];
     const before = this.partial();
     this.total += samples.length;
-    if (!this.options.vad) await this.decoder.push(samples, false);
+    if (!this.options.vad) await this.feed(samples, this.total / 16000, events);
     else {
       const joined = new Float32Array(this.pending.length + samples.length);
       joined.set(this.pending);
@@ -279,12 +335,17 @@ export class StreamingTranscriber {
           if (this.preRoll.length > keep) this.preRoll.shift();
           if (decision.start) {
             this.offset = end - this.preRoll.reduce((n, f) => n + f.length, 0) / 16000;
-            this.decoder = new StreamingDecoder(this.engine, this.options, this.signal);
-            for (const f of this.preRoll) await this.decoder.push(f);
+            this.decoder = createDecoder(this.engine, this.options, this.signal);
+            const length = this.preRoll.reduce((n, f) => n + f.length, 0);
+            let elapsed = 0;
+            for (const f of this.preRoll) {
+              elapsed += f.length;
+              await this.feed(f, end - (length - elapsed) / 16000, events);
+            }
             this.preRoll = [];
             events.push({ type: 'speech.started', start: this.offset });
           }
-        } else await this.decoder.push(frame);
+        } else await this.feed(frame, end, events);
         if (this.decoder && decision.end) {
           await this.finishSegment(end, events);
           this.detector.active = false;
@@ -309,7 +370,13 @@ export class StreamingTranscriber {
   }
   result() {
     return {
-      text: this.segments.map((s) => s.text).join(''),
+      text: this.segments.map((s) => s.text).join(this.engine.language === 'en' ? ' ' : ''),
+      language: this.engine.language ?? 'zh',
+      timestampKind: this.engine.family === 'moonshine' ? 'token_commit' : 'token_emission',
+      logprobKind:
+        this.engine.family === 'moonshine'
+          ? 'autoregressive_conditional'
+          : 'greedy_alignment_conditional',
       segments: this.segments,
       duration: this.total / 16000,
       usage: { type: 'duration', seconds: Math.ceil(this.total / 16000) },
@@ -326,10 +393,11 @@ export class StreamingTranscriber {
     this.pending = new Float32Array();
     this.preRoll = [];
     this.done = true;
+    this.engine = undefined;
   }
 }
 export async function transcribe(engine, samples, signal, options = {}) {
-  const stream = new StreamingTranscriber(engine, options, signal);
+  const stream = new StreamingTranscriber(engine, { ...options, deferDecoding: true }, signal);
   try {
     for (let at = 0; at < samples.length; at += 3200)
       await stream.push(samples.subarray(at, at + 3200));

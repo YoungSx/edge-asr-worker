@@ -18,6 +18,8 @@ flowchart LR
 
 ## Runtime lifecycle
 
+The isolate retains one selected model. `zipformer-zh` uses the original transducer; `moonshine-zh` and `moonshine-en` use independent pinned streaming packages. Selection validates the model and language before inference. A switch awaits release of previous sessions and caller-owned weights before loading the new model; all routes share the existing active-task guard and budget object.
+
 ORT 1.23.2 is statically imported as a `CompiledWasm` module. Checked loader substitutions disable the Node pthread bootstrap and cap imported linear memory at 96 MiB. SIMD is enabled, thread count is one, and GPU/proxy backends are disabled. The upstream ABI still uses shared linear memory; no pthread or Web Worker starts.
 
 Source model files are host-verified against pinned SHA256 and converted offline with pinned tools into batch-1 ORT format. Each generated asset has its own recorded SHA256. The DO loads asset parts directly into preallocated ORT memory using bounded readers, without a complete JS model buffer or virtual filesystem. ORT directly references the retained model buffer for initializers. A checked, version-specific adapter keeps this buffer alive through session release; ordinary ONNX probes retain upstream ownership. Build checks verify the conversion recipe and every generated asset before bundling. ORT still allocates graph and inference storage.
@@ -27,6 +29,8 @@ Symphonia audio decoding is compiled from locked Rust dependencies into a second
 Cargo artifacts live in ignored `research/codec-target`, outside the deployable `build` directory; only `index.js`, `ort.wasm` and `codecs.wasm` are deployable modules. This prevents cached crate binaries from being uploaded through Wrangler's module rules.
 
 ## Incremental inference
+
+Moonshine uses a carried waveform frontend, bounded sliding encoder windows, absolute adapter offsets and an autoregressive decoder. The split frontend weights are dequantized once into owned WASM buffers. Cross-attention and self-attention outputs reuse explicit CPU tensors in that same shared heap, using a checked ORT adapter to preserve caller ownership through memory growth. Each buffer is freed after its inference scope. Stable live prefixes require agreement between successive decodes and keep an uncommitted tail; file inference decodes each fully encoded segment. Ten-second segment boundaries cap attention memory. Timestamp metadata identifies token commitment rather than forced alignment.
 
 `StreamingFbank` emits ready 25 ms frames with 10 ms shift, retaining only the next window's samples. It appends 0.3 seconds of silence once at utterance EOS. `StreamingDecoder` consumes 39 feature frames at stride 32 and keeps acoustic caches, decoder context and token history across packets. Temporary tensors are disposed after every inference; all per-session tensors are disposed on endpoint, completion, cancellation or error.
 

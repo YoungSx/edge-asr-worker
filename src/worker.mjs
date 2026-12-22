@@ -7,7 +7,7 @@ import { quotaSchema, consumeQuota } from './quota.mjs';
 import { formatTranscript, enrichTranscript } from './text.mjs';
 import { eventStream, openAiTranscriptEvents } from './stream.mjs';
 import { openRealtime } from './realtime.mjs';
-import { model, unsupportedCapability } from './capabilities.mjs';
+import { models, unsupportedCapability } from './capabilities.mjs';
 import {
   openOpenAiRealtime,
   secretSchema,
@@ -86,7 +86,7 @@ export class AsrEngine extends DurableObject {
         open(server, {
           ...(openAiSession ? { session: openAiSession } : {}),
           createTranscriber: async (options, signal) =>
-            new StreamingTranscriber(await getEngine(this.env), options, signal),
+            new StreamingTranscriber(await getEngine(this.env, options.model), options, signal),
           reserve: () => consumeQuota(this.ctx, this.env),
           release: () => {
             busy = false;
@@ -104,12 +104,13 @@ export class AsrEngine extends DurableObject {
           'invalid_parameter',
           'stream',
         );
-      const engine = await getEngine(this.env);
+      const engine = await getEngine(this.env, options.model);
       const headers = {
         'Cache-Control': 'no-store, no-transform',
         'X-Audio-Duration': String(samples.length / 16000),
         'X-Daily-Attempt': String(attempt),
         'X-Codec-Memory-Bytes': String(codecBytes),
+        'X-ASR-Model': options.model,
       };
       if (options.stream) {
         const controller = new AbortController();
@@ -173,6 +174,7 @@ async function route(request, env) {
       status: 'ok',
       experimental: true,
       model: 'zipformer-zh',
+      models: models.map((entry) => entry.id),
       max_audio_seconds: 60,
       realtime: true,
       max_realtime_audio_seconds: 600,
@@ -218,7 +220,7 @@ async function route(request, env) {
     });
   if (['/v1/audio/translations', '/v1/realtime/translations'].includes(url.pathname))
     return errorResponse(
-      unsupportedCapability('Translation is unavailable for zipformer-zh.', 'model'),
+      unsupportedCapability('Translation is unavailable for the supported models.', 'model'),
     );
   if (
     url.pathname === '/v1/realtime'
@@ -231,11 +233,11 @@ async function route(request, env) {
   if (modelRoute) {
     if (url.pathname === '/v1/models')
       return Response.json(
-        { object: 'list', data: [model] },
+        { object: 'list', data: models },
         { headers: { 'Cache-Control': 'no-store' } },
       );
-    if (url.pathname === '/v1/models/' + model.id)
-      return Response.json(model, { headers: { 'Cache-Control': 'no-store' } });
+    const found = models.find((entry) => url.pathname === '/v1/models/' + entry.id);
+    if (found) return Response.json(found, { headers: { 'Cache-Control': 'no-store' } });
     return errorResponse(new ApiError(404, 'Unknown model.', 'model_not_found', 'model'));
   }
   const length = request.headers.get('Content-Length');
