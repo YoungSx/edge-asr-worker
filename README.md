@@ -6,17 +6,19 @@ Self-hosted Chinese ASR on Cloudflare Workers: a SQLite Durable Object runs a si
 
 The service supports file transcription, incremental SSE transcripts and **bidirectional realtime WebSocket audio/transcripts**. Realtime processing keeps feature, encoder and decoder state across packets, with ordered commits, bounded queues, cancellation, endpointing and EOS flushing. Clients must require the completion event for their selected protocol; EOF alone is not success.
 
-The Chinese Zipformer 14M int8 weights total **24.13 MiB**. This is an experimental service: punctuation is rule-based, timestamps are token emission estimates, and VAD uses energy detection. See [validation](docs/validation.md) for accuracy, resource measurements and evidence boundaries.
+The Chinese Zipformer 14M int8 upstream weights total **24.13 MiB**; preparation specializes batch size 1 and emits optimized ORT models with retained initializer buffers. See the [performance evidence](docs/performance-optimization.zh-CN.md). This is an experimental service: punctuation is rule-based, timestamps are token emission estimates, and VAD uses energy detection. See [validation](docs/validation.md) for accuracy, resource measurements and evidence boundaries.
 
 ## Setup and verification
 
-Use Node.js 24. Full builds require Rust with the `wasm32-unknown-unknown` target. Offline unit tests need no model or credentials. Format verification uses host FFmpeg as an independent reference; the deployed service does not run FFmpeg.
+Use Node.js 24. Full builds require Python 3.13 with the pinned model-conversion dependencies, and Rust with the `wasm32-unknown-unknown` target. Offline unit tests need no model or credentials. Format verification uses host FFmpeg as an independent reference; the deployed service does not run FFmpeg.
 
 ```bash
 npm ci
 npm test
 rustup target add wasm32-unknown-unknown
-npm run prepare:models
+python3 -m venv .venv
+.venv/bin/python -m pip install -r scripts/requirements-models.txt
+ASR_MODEL_PYTHON=.venv/bin/python npm run prepare:models
 npm run build
 npm run test:local
 npm run test:features
@@ -32,7 +34,7 @@ The preparation script verifies pinned model files and downloaded examples again
 
 ```bash
 npx wrangler login
-npm run prepare:models
+ASR_MODEL_PYTHON=.venv/bin/python npm run prepare:models
 npm run deploy
 npx wrangler secret put ASR_API_KEY --config wrangler.jsonc
 ```

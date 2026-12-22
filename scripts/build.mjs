@@ -3,6 +3,8 @@ import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import sourceManifest from '../config/model.json' with { type: 'json' };
 
 const root = process.cwd();
 const probe = process.argv.includes('--model-probe');
@@ -11,6 +13,42 @@ const ort = path.join(root, 'node_modules/onnxruntime-web');
 if (JSON.parse(await readFile(path.join(ort, 'package.json'), 'utf8')).version !== '1.23.2')
   throw new Error('Adapter requires onnxruntime-web@1.23.2');
 await mkdir(output, { recursive: true });
+const derived = JSON.parse(await readFile('models/runtime-manifest.json', 'utf8'));
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+if (
+  derived.recipe?.sourceManifestSha256 !== digest(await readFile('config/model.json')) ||
+  derived.recipe?.converterSha256 !== digest(await readFile('scripts/optimize-models.py')) ||
+  derived.recipe?.onnxruntime !== '1.23.2' ||
+  derived.recipe?.onnx !== '1.20.1' ||
+  derived.recipe?.numpy !== '2.5.5' ||
+  derived.recipe?.batchSize !== 1 ||
+  derived.recipe?.optimization !== 'extended' ||
+  derived.id !== sourceManifest.id ||
+  derived.revision !== sourceManifest.revision
+)
+  throw new Error('Run prepare:models for the current conversion recipe');
+for (const [role, original] of Object.entries(sourceManifest.models)) {
+  const entry = derived.models[role];
+  if (
+    entry?.sourceSha256 !== original.sha256 ||
+    entry.format !== 'ort' ||
+    !Array.isArray(entry.parts) ||
+    !entry.parts.length
+  )
+    throw new Error('Invalid derived model provenance');
+  const whole = createHash('sha256');
+  let total = 0;
+  for (const part of entry.parts) {
+    if (!/^\/[a-z]+-ort\.part\d+$/.test(part.path)) throw new Error('Invalid derived asset path');
+    const bytes = await readFile('models' + part.path);
+    if (bytes.length !== part.bytes || digest(bytes) !== part.sha256)
+      throw new Error('Derived model part differs from manifest');
+    total += bytes.length;
+    whole.update(bytes);
+  }
+  if (total !== entry.bytes || whole.digest('hex') !== entry.sha256)
+    throw new Error('Derived model differs from manifest');
+}
 execFileSync(
   'cargo',
   [
@@ -64,6 +102,18 @@ await build({
     {
       name: 'precompiled-single-thread-wasm',
       setup(b) {
+        b.onLoad({ filter: /wasm-core-impl\.ts$/ }, async (args) => {
+          const source = await readFile(args.path, 'utf8');
+          const free = 'wasm._free(modelDataOffset);';
+          if (source.split(free).length !== 2) throw new Error('Pinned model ownership changed');
+          return {
+            loader: 'ts',
+            contents: source.replace(
+              free,
+              "if (options?.extra?.session?.use_ort_model_bytes_directly !== '1') wasm._free(modelDataOffset);",
+            ),
+          };
+        });
         b.onLoad({ filter: /ort-wasm-simd-threaded\.mjs$/ }, async (args) => {
           const source = await readFile(args.path, 'utf8');
           const bootstrap =

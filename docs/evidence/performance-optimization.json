@@ -1,0 +1,830 @@
+{
+  "checkedUtc": "2026-12-22T11:29:44.752027+00:00",
+  "baselineMain": "3991277aae93ca7d6190e2e89cfb5b03b361d7b7",
+  "scope": "Zipformer batch-one ORT model-buffer reuse. Host and independently bounded Cloudflare test-worker checks; platform telemetry has a separate evidence boundary.",
+  "local": {
+    "baseline": {
+      "checkedUtc": "2026-12-22T11:05:36.352Z",
+      "label": "baseline",
+      "scope": "Three isolated local workerd runtimes, each one cold and four warm verbose file requests, fixed 5.6115-second Chinese WAV; client wall time, no cloud timing claim",
+      "inputAudioSeconds": 5.6115,
+      "runs": [
+        {
+          "round": 0,
+          "runtimeStartupMs": 350.508033,
+          "coldFileMs": 2298.309461,
+          "warmFileMs": [
+            821.6929230000001,
+            801.1989540000004,
+            822.521041,
+            799.3594359999997
+          ],
+          "wasmBytes": 75890688,
+          "memory": {
+            "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+            "samples": 25,
+            "peak": {
+              "allocated": 24735936,
+              "usedSize": 7583080,
+              "totalSize": 14127104,
+              "embedderHeapUsedSize": 387992,
+              "backingStorageSize": 10220840
+            },
+            "sharedWasmBytes": 75890688,
+            "compiledBytes": 13074859,
+            "accountedMemoryBytes": 113701483,
+            "limitations": [
+              "Shared WASM is omitted by backingStorageSize and added separately.",
+              "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+              "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+            ]
+          },
+          "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+        },
+        {
+          "round": 1,
+          "runtimeStartupMs": 330.9182209999999,
+          "coldFileMs": 2134.6661830000003,
+          "warmFileMs": [
+            812.7522950000002,
+            825.2987950000006,
+            774.6842319999996,
+            807.6829019999986
+          ],
+          "wasmBytes": 75890688,
+          "memory": {
+            "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+            "samples": 24,
+            "peak": {
+              "allocated": 24653916,
+              "usedSize": 7518052,
+              "totalSize": 14127104,
+              "embedderHeapUsedSize": 387992,
+              "backingStorageSize": 10138820
+            },
+            "sharedWasmBytes": 75890688,
+            "compiledBytes": 13074859,
+            "accountedMemoryBytes": 113619463,
+            "limitations": [
+              "Shared WASM is omitted by backingStorageSize and added separately.",
+              "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+              "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+            ]
+          },
+          "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+        },
+        {
+          "round": 2,
+          "runtimeStartupMs": 326.99498700000004,
+          "coldFileMs": 2360.931837,
+          "warmFileMs": [
+            793.371482999999,
+            796.175478000001,
+            775.3765889999995,
+            765.5384040000026
+          ],
+          "wasmBytes": 75890688,
+          "memory": {
+            "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+            "samples": 23,
+            "peak": {
+              "allocated": 24961692,
+              "usedSize": 7779992,
+              "totalSize": 14389248,
+              "embedderHeapUsedSize": 387992,
+              "backingStorageSize": 10184452
+            },
+            "sharedWasmBytes": 75890688,
+            "compiledBytes": 13074859,
+            "accountedMemoryBytes": 113927239,
+            "limitations": [
+              "Shared WASM is omitted by backingStorageSize and added separately.",
+              "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+              "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+            ]
+          },
+          "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+        }
+      ],
+      "summary": {
+        "coldMedianMs": 2298.309461,
+        "warmMedianMs": 800.2791950000001,
+        "wasmPeakBytes": 75890688,
+        "sampledAccountedPeakBytes": 113927239
+      }
+    },
+    "optimized": {
+      "checkedUtc": "2026-12-22T11:05:51.568Z",
+      "label": "optimized",
+      "scope": "Three isolated local workerd runtimes, each one cold and four warm verbose file requests, fixed 5.6115-second Chinese WAV; client wall time, no cloud timing claim",
+      "inputAudioSeconds": 5.6115,
+      "runs": [
+        {
+          "round": 0,
+          "runtimeStartupMs": 357.011621,
+          "coldFileMs": 1653.1845819999999,
+          "warmFileMs": [
+            726.2189429999999,
+            737.9513240000001,
+            733.280252,
+            730.868015
+          ],
+          "wasmBytes": 42860544,
+          "memory": {
+            "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+            "samples": 25,
+            "peak": {
+              "allocated": 19402032,
+              "usedSize": 5376600,
+              "totalSize": 6787072,
+              "embedderHeapUsedSize": 774896,
+              "backingStorageSize": 11840064
+            },
+            "sharedWasmBytes": 42860544,
+            "compiledBytes": 13075676,
+            "accountedMemoryBytes": 75338252,
+            "limitations": [
+              "Shared WASM is omitted by backingStorageSize and added separately.",
+              "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+              "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+            ]
+          },
+          "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+        },
+        {
+          "round": 1,
+          "runtimeStartupMs": 320.8457149999995,
+          "coldFileMs": 1626.8155800000004,
+          "warmFileMs": [
+            755.3893770000004,
+            741.0894390000003,
+            729.7596950000006,
+            722.4256669999995
+          ],
+          "wasmBytes": 42860544,
+          "memory": {
+            "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+            "samples": 23,
+            "peak": {
+              "allocated": 19340592,
+              "usedSize": 5356248,
+              "totalSize": 6787072,
+              "embedderHeapUsedSize": 774896,
+              "backingStorageSize": 11778624
+            },
+            "sharedWasmBytes": 42860544,
+            "compiledBytes": 13075676,
+            "accountedMemoryBytes": 75276812,
+            "limitations": [
+              "Shared WASM is omitted by backingStorageSize and added separately.",
+              "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+              "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+            ]
+          },
+          "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+        },
+        {
+          "round": 2,
+          "runtimeStartupMs": 315.62380200000007,
+          "coldFileMs": 1573.630537000001,
+          "warmFileMs": [
+            718.3641920000009,
+            709.2466459999996,
+            700.4296190000005,
+            699.2896199999996
+          ],
+          "wasmBytes": 42860544,
+          "memory": {
+            "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+            "samples": 21,
+            "peak": {
+              "allocated": 18234672,
+              "usedSize": 5091744,
+              "totalSize": 6524928,
+              "embedderHeapUsedSize": 774896,
+              "backingStorageSize": 10934848
+            },
+            "sharedWasmBytes": 42860544,
+            "compiledBytes": 13075676,
+            "accountedMemoryBytes": 74170892,
+            "limitations": [
+              "Shared WASM is omitted by backingStorageSize and added separately.",
+              "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+              "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+            ]
+          },
+          "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+        }
+      ],
+      "summary": {
+        "coldMedianMs": 1626.8155800000004,
+        "warmMedianMs": 727.9893190000003,
+        "wasmPeakBytes": 42860544,
+        "sampledAccountedPeakBytes": 75338252
+      }
+    }
+  },
+  "cloud": {
+    "checkedUtc": "2026-12-22T11:03:50.590Z",
+    "scope": "One first observed request and five warm requests per separate freshly deployed Cloudflare test worker; client wall includes network; no p95 or universal cold-start claim",
+    "records": [
+      {
+        "label": "base",
+        "request": 0,
+        "firstRequest": true,
+        "wallMs": 6116.978236999999,
+        "audioSeconds": 5.6115,
+        "wasmBytes": 75890688,
+        "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+      },
+      {
+        "label": "base",
+        "request": 1,
+        "firstRequest": false,
+        "wallMs": 1130.8219019999997,
+        "audioSeconds": 5.6115,
+        "wasmBytes": 75890688,
+        "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+      },
+      {
+        "label": "base",
+        "request": 2,
+        "firstRequest": false,
+        "wallMs": 934.4287889999996,
+        "audioSeconds": 5.6115,
+        "wasmBytes": 75890688,
+        "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+      },
+      {
+        "label": "base",
+        "request": 3,
+        "firstRequest": false,
+        "wallMs": 880.854308,
+        "audioSeconds": 5.6115,
+        "wasmBytes": 75890688,
+        "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+      },
+      {
+        "label": "base",
+        "request": 4,
+        "firstRequest": false,
+        "wallMs": 939.7521400000005,
+        "audioSeconds": 5.6115,
+        "wasmBytes": 75890688,
+        "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+      },
+      {
+        "label": "base",
+        "request": 5,
+        "firstRequest": false,
+        "wallMs": 1064.212517,
+        "audioSeconds": 5.6115,
+        "wasmBytes": 75890688,
+        "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+      },
+      {
+        "label": "candidate",
+        "request": 0,
+        "firstRequest": true,
+        "wallMs": 5014.347830000001,
+        "audioSeconds": 5.6115,
+        "wasmBytes": 42860544,
+        "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+      },
+      {
+        "label": "candidate",
+        "request": 1,
+        "firstRequest": false,
+        "wallMs": 888.2923740000006,
+        "audioSeconds": 5.6115,
+        "wasmBytes": 42860544,
+        "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+      },
+      {
+        "label": "candidate",
+        "request": 2,
+        "firstRequest": false,
+        "wallMs": 872.7856360000005,
+        "audioSeconds": 5.6115,
+        "wasmBytes": 42860544,
+        "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+      },
+      {
+        "label": "candidate",
+        "request": 3,
+        "firstRequest": false,
+        "wallMs": 915.5569720000021,
+        "audioSeconds": 5.6115,
+        "wasmBytes": 42860544,
+        "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+      },
+      {
+        "label": "candidate",
+        "request": 4,
+        "firstRequest": false,
+        "wallMs": 783.5405659999997,
+        "audioSeconds": 5.6115,
+        "wasmBytes": 42860544,
+        "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+      },
+      {
+        "label": "candidate",
+        "request": 5,
+        "firstRequest": false,
+        "wallMs": 826.3109030000014,
+        "audioSeconds": 5.6115,
+        "wasmBytes": 42860544,
+        "resultSha256": "e829623e3e1da494bda6b1740fc9ee65798d2a85ed0d448908155b770bf92781"
+      }
+    ],
+    "summary": {
+      "base": {
+        "firstObservedFileMs": 6116.978236999999,
+        "warmMedianMs": 939.7521400000005,
+        "wasmBytes": 75890688
+      },
+      "candidate": {
+        "firstObservedFileMs": 5014.347830000001,
+        "warmMedianMs": 872.7856360000005,
+        "wasmBytes": 42860544
+      }
+    }
+  },
+  "runtimeManifest": {
+    "id": "csukuangfj/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23",
+    "revision": "204ad334e2e683fd295359930cc16fc0432a23ac",
+    "recipe": {
+      "sourceManifestSha256": "d0a6f7a9d8ff0460d12dc63b6fbd81ee90ebd68623056f28eaaf94c5e4bb8bfa",
+      "converterSha256": "99fd2fb829c425c08b350d1d7d181510d88e5822bccd14db7e0564e653c0b6ee",
+      "onnx": "1.20.1",
+      "onnxruntime": "1.23.2",
+      "numpy": "2.5.5",
+      "hostArchitecture": "aarch64",
+      "format": "ort",
+      "batchSize": 1,
+      "optimization": "extended"
+    },
+    "models": {
+      "encoder": {
+        "filename": "encoder.ort",
+        "format": "ort",
+        "bytes": 15900832,
+        "sha256": "3e1341c4a50a76d20b583d6c1541fc4531928790cb9888ff0abd1a6025cf03c1",
+        "sourceSha256": "1c556ea57cec304e55ec4b72e52c1cc098bb01476ed7d90f3de939fe126487b1",
+        "parts": [
+          {
+            "path": "/encoder-ort.part0",
+            "bytes": 15900832,
+            "sha256": "3e1341c4a50a76d20b583d6c1541fc4531928790cb9888ff0abd1a6025cf03c1"
+          }
+        ]
+      },
+      "decoder": {
+        "filename": "decoder.ort",
+        "format": "ort",
+        "bytes": 1894344,
+        "sha256": "edf3971e33816c705f18c3a2e4a27dbb59b31d9fc3eb4e9c979e1c822c20aff0",
+        "sourceSha256": "22f123bb8cba9b38974b3df18a3f45e7081f4985ebb2e075d9f21f618c468bbf",
+        "parts": [
+          {
+            "path": "/decoder-ort.part0",
+            "bytes": 1894344,
+            "sha256": "edf3971e33816c705f18c3a2e4a27dbb59b31d9fc3eb4e9c979e1c822c20aff0"
+          }
+        ]
+      },
+      "joiner": {
+        "filename": "joiner.ort",
+        "format": "ort",
+        "bytes": 1798088,
+        "sha256": "351e4f98a21e5768a0f74ff86177a8b9e276934e7d7659aa96575a8bd509df32",
+        "sourceSha256": "a7cf9d82757bdcf786059454495a9ca95e4bd7347f72473fc08d794475c36169",
+        "parts": [
+          {
+            "path": "/joiner-ort.part0",
+            "bytes": 1798088,
+            "sha256": "351e4f98a21e5768a0f74ff86177a8b9e276934e7d7659aa96575a8bd509df32"
+          }
+        ]
+      }
+    }
+  },
+  "modelLifecycle": {
+    "checkedUtc": "2026-12-22T11:12:56.803Z",
+    "scope": "Actual ORT WASM/workerd: eight corrupt direct-session creations followed by successful load, inference and concurrent release",
+    "failures": 8,
+    "readings": [
+      16777216,
+      16777216,
+      16777216,
+      16777216,
+      16777216,
+      16777216,
+      16777216,
+      16777216
+    ],
+    "outputElements": 320
+  },
+  "regressions": {
+    "offlineTests": 59,
+    "rustMetadataTests": 2,
+    "localCompatibility": {
+      "checkedUtc": "2026-12-22T11:16:37.479Z",
+      "resourceCheck": false,
+      "scope": "Local workerd, official SDK and actual WebSocket inference",
+      "records": [
+        {
+          "id": "conditional-logprobs-usage-segments",
+          "tokens": 26,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          },
+          "unchangedText": true
+        },
+        {
+          "id": "sse-logprobs",
+          "extra": {},
+          "events": 14,
+          "tokens": 26
+        },
+        {
+          "id": "sse-logprobs",
+          "extra": {
+            "punctuation": true
+          },
+          "events": 2,
+          "tokens": 26
+        },
+        {
+          "id": "sse-logprobs",
+          "extra": {
+            "chunking_strategy": "auto"
+          },
+          "events": 13,
+          "tokens": 26
+        },
+        {
+          "id": "capability-errors",
+          "cases": 7,
+          "structured": true
+        },
+        {
+          "id": "file-flac",
+          "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+          "referenceCharacterEdits": 0,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "file-opus",
+          "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+          "referenceCharacterEdits": 0,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "file-webm",
+          "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+          "referenceCharacterEdits": 0,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "file-mulaw",
+          "text": "对我做了介绍那么我想说的大家如果对我的研究感兴趣呢",
+          "referenceCharacterEdits": 1,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "file-alaw",
+          "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+          "referenceCharacterEdits": 1,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "realtime-audio/pcmu",
+          "noise": null,
+          "text": "对我做了介绍那么我想说的大家如果对我的研究感兴趣呢",
+          "tokens": 25,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "realtime-audio/pcma",
+          "noise": null,
+          "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+          "tokens": 27,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "realtime-audio/pcm",
+          "noise": {
+            "type": "near_field",
+            "strength": 0.5
+          },
+          "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+          "tokens": 26,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "realtime-audio/pcm",
+          "noise": {
+            "type": "far_field",
+            "strength": 1
+          },
+          "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+          "tokens": 27,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        }
+      ],
+      "localMemory": {
+        "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+        "samples": 1069,
+        "peak": {
+          "allocated": 23489601,
+          "usedSize": 6538428,
+          "totalSize": 13340672,
+          "embedderHeapUsedSize": 252168,
+          "backingStorageSize": 9896761
+        },
+        "sharedWasmBytes": 42860544,
+        "compiledBytes": 13075676,
+        "accountedMemoryBytes": 79425821,
+        "limitations": [
+          "Shared WASM is omitted by backingStorageSize and added separately.",
+          "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+          "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+        ]
+      }
+    },
+    "cloudFinalCompatibility": {
+      "checkedUtc": "2026-12-22T11:26:05.581Z",
+      "resourceCheck": true,
+      "scope": "Cloudflare deployed Worker, official SDK and actual WebSocket inference",
+      "records": [
+        {
+          "id": "conditional-logprobs-usage-segments",
+          "tokens": 26,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          },
+          "unchangedText": true
+        },
+        {
+          "id": "file-flac",
+          "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+          "referenceCharacterEdits": 0,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "file-opus",
+          "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+          "referenceCharacterEdits": 0,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "file-webm",
+          "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+          "referenceCharacterEdits": 0,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "file-mulaw",
+          "text": "对我做了介绍那么我想说的大家如果对我的研究感兴趣呢",
+          "referenceCharacterEdits": 1,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "file-alaw",
+          "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+          "referenceCharacterEdits": 1,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "realtime-audio/pcmu",
+          "noise": null,
+          "text": "对我做了介绍那么我想说的大家如果对我的研究感兴趣呢",
+          "tokens": 25,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "realtime-audio/pcma",
+          "noise": null,
+          "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+          "tokens": 27,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "realtime-audio/pcm",
+          "noise": {
+            "type": "near_field",
+            "strength": 0.5
+          },
+          "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+          "tokens": 26,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        },
+        {
+          "id": "realtime-audio/pcm",
+          "noise": {
+            "type": "far_field",
+            "strength": 1
+          },
+          "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+          "tokens": 27,
+          "usage": {
+            "type": "duration",
+            "seconds": 6
+          }
+        }
+      ]
+    },
+    "cloudFeatures": {
+      "checkedUtc": "2026-12-22T11:06:30.205Z",
+      "plan": {
+        "name": "Workers Free",
+        "source": "user_confirmation",
+        "confirmedUtcDate": "2026-12-21"
+      },
+      "records": [
+        {
+          "id": "verbose_json",
+          "status": 200
+        },
+        {
+          "id": "srt",
+          "status": 200
+        },
+        {
+          "id": "vtt",
+          "status": 200
+        },
+        {
+          "id": "mp3",
+          "status": 200,
+          "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+          "codecBytes": 3407872
+        },
+        {
+          "id": "m4a",
+          "status": 200,
+          "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+          "codecBytes": 3473408
+        },
+        {
+          "id": "ogg",
+          "status": 200,
+          "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+          "codecBytes": 3735552
+        },
+        {
+          "id": "wav",
+          "status": 200,
+          "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+          "codecBytes": 5242880
+        },
+        {
+          "id": "hotword-punctuation",
+          "text": "重点呢想谈三个问题，首先呢就是这一轮全球金融动荡的表现。"
+        },
+        {
+          "id": "sse",
+          "partials": 13,
+          "firstPartialMs": 443.4363250000006,
+          "doneMs": 937.4074140000002,
+          "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+        },
+        {
+          "id": "sse-cancel-recovery",
+          "recoveryStatus": 200,
+          "recoveryMs": 1786.6762010000002
+        },
+        {
+          "id": "single-use-ticket",
+          "replayStatus": 401
+        },
+        {
+          "id": "paced-websocket",
+          "audioSeconds": 5.6115,
+          "firstPartialMs": 667.4995040000013,
+          "uploadEndedMs": 5627.507711000002,
+          "doneMs": 5690.031136000001,
+          "partials": 13,
+          "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+        },
+        {
+          "id": "concurrent-cancel-recovery",
+          "busyStatus": 429,
+          "recoveryStatus": 200
+        },
+        {
+          "id": "long-vad",
+          "duration": 32,
+          "segments": 2
+        },
+        {
+          "id": "repeated",
+          "requests": 5,
+          "passed": true
+        }
+      ]
+    },
+    "legacyEndurance": {
+      "checkedUtc": "2026-12-22T11:18:18.548Z",
+      "audioSeconds": 600,
+      "wallSeconds": 65.499411086,
+      "segments": 91,
+      "completeUtterances": 90,
+      "maxReferenceCharacterEdits": 1,
+      "partialEvents": 478,
+      "wasmBytes": 42860544,
+      "orderedTimeline": true,
+      "recoveryStatus": 200,
+      "scope": "Actual workerd WebSocket and model inference; audio sent faster than realtime. The 600-second wall timer is separately tested with the protocol clock."
+    }
+  },
+  "artifactHashes": {
+    "index.js": "21a08bc5bd9cf50fd172b752b5685c69d19e983845a9c2bb6870a45d9d33d4e1",
+    "ort.wasm": "45eaee27761ad883742a8d4b8fce1538d60ce43b51adf1726fafccc59b8c1a15",
+    "codecs.wasm": "d152449c5ec346271352b494ccd7c0ac5e92ed050ffc439250d41be5527c7dfb"
+  },
+  "limitations": [
+    "Fixed short Chinese WAV timing workload, not p95 or a broad accuracy benchmark.",
+    "First cloud request includes network, asset loading and deployment location effects; one fresh-worker observation per arm.",
+    "Native ORT conversion serialization is not byte-deterministic. Exact derived assets and recipe are recorded; upstream weights remain pinned.",
+    "Cloudflare GraphQL returned no invocation or periodic memory samples for the two temporary workers through the final query. No new total-isolate cloud peak is claimed.",
+    "The prior 125.87 MiB cloud total-isolate peak belongs to the old revision and is not the optimized memory measurement.",
+    "Temporary workers are independent of production counters; production defaults and exhausted daily counters are unchanged."
+  ],
+  "deployment": {
+    "checkedUtc": "2026-12-22T11:37:37.962610+00:00",
+    "productionActiveVersionMatchesValidatedBuild": true,
+    "productionQuota": {
+      "attempts": 100,
+      "reservedSeconds": 6000,
+      "countersReset": false
+    },
+    "temporaryWorkersDeleted": 2,
+    "temporaryWorkersAbsenceVerified": true,
+    "productionInferenceAfterDeploy": "Not attempted because persisted daily budget is exhausted. Same modules/assets were validated on the independent candidate worker before deployment."
+  },
+  "sourceHashes": {
+    "src/model-loader.mjs": "55435701af35ff6fb2b2d6dc1930094fa641c5ecf2b01d33b927aacc28749fbe",
+    "src/model-assets.mjs": "69a988601592bd3bd177a9ec7c39b239c87d4f868f0f8fca8facf20d47a2478a",
+    "src/engine.mjs": "816022cad3936cdf6c5492ae40475c7fac41255fef614ef5c170908d99d79c8b",
+    "src/text.mjs": "4ea1cdd8bf71e427eb4b0924f4bc5d9b464586595ef3aec98a51d717b54072c2",
+    "scripts/build.mjs": "2fb8e62aecfd7a11fd9354ad6f898c6302c50bbb145bfc6e9eb69d423c2325ad",
+    "scripts/prepare-models.mjs": "322a9c548781483de8797951dea72b8e9e08f2dd823a2b2cc01cc88c179c0a96",
+    "scripts/optimize-models.py": "99fd2fb829c425c08b350d1d7d181510d88e5822bccd14db7e0564e653c0b6ee",
+    "scripts/requirements-models.txt": "fd1b005657ad3954abd632a1b39a70cd67565c4573d350e51b095088503ee654"
+  }
+}

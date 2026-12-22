@@ -6,17 +6,19 @@
 
 实时接口支持**边说、边上传、边识别、边返回文字**，持续保留音频特征、声学缓存及解码状态；具有有序提交、有界队列、取消、尾帧刷新、自动断句和会话资源释放。客户端必须收到所选协议的完成事件才能接受完整结果。
 
-当前模型为中文 Zipformer 14M int8，权重 **24.13 MiB**。项目仍为实验性服务：标点采用规则恢复，时间戳为 token 发射时间，VAD 为能量检测。质量、性能和内存证据及其边界见[验证说明](docs/validation.md)。
+当前模型为中文 Zipformer 14M int8，上游权重 **24.13 MiB**；构建时转为 batch=1 的 ORT 图并直接引用权重缓冲，详见[性能优化验收](docs/performance-optimization.zh-CN.md)。项目仍为实验性服务：标点采用规则恢复，时间戳为 token 发射时间，VAD 为能量检测。质量、性能和内存证据及其边界见[验证说明](docs/validation.md)。
 
 ## 本地运行
 
-需要 Node.js 24；完整构建还需要 Rust 和 `wasm32-unknown-unknown` target。离线单元测试不需要模型或 Cloudflare 凭据。多格式验收使用主机 FFmpeg 作为独立参考，服务端不使用 FFmpeg。
+需要 Node.js 24；完整构建还需要 Python 3.13、固定模型转换依赖、Rust 和 `wasm32-unknown-unknown` target。离线单元测试不需要模型或 Cloudflare 凭据。多格式验收使用主机 FFmpeg 作为独立参考，服务端不使用 FFmpeg。
 
 ```bash
 npm ci
 npm test
 rustup target add wasm32-unknown-unknown
-npm run prepare:models
+python3 -m venv .venv
+.venv/bin/python -m pip install -r scripts/requirements-models.txt
+ASR_MODEL_PYTHON=.venv/bin/python npm run prepare:models
 npm run build
 npm run test:local
 npm run test:features
@@ -32,7 +34,7 @@ npm run test:stability
 
 ```bash
 npx wrangler login
-npm run prepare:models
+ASR_MODEL_PYTHON=.venv/bin/python npm run prepare:models
 npm run deploy
 npx wrangler secret put ASR_API_KEY --config wrangler.jsonc
 ```
