@@ -115,7 +115,7 @@ test('session updates merge omitted fields and validate supported GA transcripti
   assert.equal(configured.audio.input.transcription.prompt, undefined);
   for (const input of [
     { format: { type: 'audio/pcm', rate: 16000 } },
-    { noise_reduction: { type: 'near_field' } },
+    { noise_reduction: { type: 'unsupported' } },
     { transcription: { model: 'whisper-1' } },
     { transcription: { languages: ['en'] } },
     { turn_detection: { type: 'semantic_vad' } },
@@ -193,6 +193,74 @@ test('invalid realtime events return correlated recoverable errors', async (t) =
   socket.message({ type: 'input_audio_buffer.commit' });
   await nextTurn();
   assert.equal(socket.events.at(-1).type, 'conversation.item.input_audio_transcription.completed');
+});
+
+test('G.711 rate accounting, score deltas, completed item and format rollback', async (t) => {
+  for (const type of ['audio/pcmu', 'audio/pcma']) {
+    const socket = new Socket();
+    let samples = 0;
+    const logprobs = [
+      { token: '你好', bytes: [...new TextEncoder().encode('你好')], logprob: -0.1 },
+    ];
+    const session = open(socket, {
+      createTranscriber: async (options) => {
+        assert.equal(options.includeLogprobs, true);
+        return {
+          async push(input, final) {
+            samples += input.length;
+            return [
+              {
+                type: final ? 'transcription.done' : 'transcription.partial',
+                text: '你好',
+                logprobs,
+              },
+            ];
+          },
+          dispose() {},
+        };
+      },
+    });
+    t.after(() => session.close());
+    socket.message({
+      type: 'session.update',
+      session: {
+        include: ['item.input_audio_transcription.logprobs'],
+        audio: { input: { format: { type }, turn_detection: null } },
+      },
+    });
+    await nextTurn();
+    socket.message({
+      type: 'input_audio_buffer.append',
+      audio: Buffer.alloc(800, type === 'audio/pcmu' ? 255 : 213).toString('base64'),
+    });
+    socket.message({ type: 'input_audio_buffer.commit' });
+    await nextTurn();
+    assert.equal(samples, 1600);
+    const completed = socket.events.at(-1);
+    assert.equal(completed.usage.seconds, 1);
+    assert.deepEqual(completed.logprobs, logprobs);
+    assert.ok(
+      socket.events.some(
+        (e) => e.type === 'conversation.item.done' && e.item.content[0].transcript === '你好',
+      ),
+    );
+    assert.deepEqual(
+      socket.events
+        .filter((e) => e.type.endsWith('transcription.delta'))
+        .flatMap((e) => e.logprobs),
+      logprobs,
+    );
+    socket.message({
+      type: 'session.update',
+      session: { audio: { input: { format: { type: 'audio/pcm', rate: 16000 } } } },
+    });
+    await nextTurn();
+    assert.equal(socket.events.at(-1).type, 'error');
+    socket.message({ type: 'session.update', session: {} });
+    await nextTurn();
+    assert.equal(socket.events.at(-1).session.audio.input.format.type, type);
+    session.close();
+  }
 });
 
 test('failed configuration updates preserve the last acknowledged settings', async (t) => {

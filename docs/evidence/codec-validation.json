@@ -1,0 +1,111 @@
+{
+  "checkedUtc": "2026-12-22T09:21:29.154Z",
+  "reference": "FFmpeg with libopus, independent PCM and all G.711 codewords",
+  "records": [
+    {
+      "id": "mulaw-all-codewords",
+      "exact": true
+    },
+    {
+      "id": "mulaw-resampled-speech",
+      "samples": 89784,
+      "rmse": 0.00023406197274586263
+    },
+    {
+      "id": "alaw-all-codewords",
+      "exact": true
+    },
+    {
+      "id": "alaw-resampled-speech",
+      "samples": 89784,
+      "rmse": 0.000234101441504057
+    },
+    {
+      "id": "opus-1ch-2.5ms",
+      "samples": 89784,
+      "rmse": 0.00024224437740362917,
+      "codecBytes": 3604480
+    },
+    {
+      "id": "opus-1ch-20ms",
+      "samples": 89784,
+      "rmse": 0.0001632407351226643,
+      "codecBytes": 3604480
+    },
+    {
+      "id": "opus-1ch-60ms",
+      "samples": 89784,
+      "rmse": 0.00016531809616203864,
+      "codecBytes": 3538944
+    },
+    {
+      "id": "opus-2ch-2.5ms",
+      "samples": 89784,
+      "rmse": 0.0001635373884635324,
+      "codecBytes": 3538944
+    },
+    {
+      "id": "opus-2ch-20ms",
+      "samples": 89784,
+      "rmse": 0.00012561444125810736,
+      "codecBytes": 3538944
+    },
+    {
+      "id": "opus-2ch-60ms",
+      "samples": 89784,
+      "rmse": 0.00012470079840300774,
+      "codecBytes": 3670016
+    },
+    {
+      "id": "webm-1ch-2.5ms",
+      "samples": 89784,
+      "rmse": 0.00024224437740362917,
+      "codecBytes": 3538944
+    },
+    {
+      "id": "webm-1ch-20ms",
+      "samples": 89784,
+      "rmse": 0.0001632407351226643,
+      "codecBytes": 3538944
+    },
+    {
+      "id": "webm-1ch-60ms",
+      "samples": 89784,
+      "rmse": 0.00016531809616203864,
+      "codecBytes": 3473408
+    },
+    {
+      "id": "webm-2ch-2.5ms",
+      "samples": 89784,
+      "rmse": 0.0001635373884635324,
+      "codecBytes": 3473408
+    },
+    {
+      "id": "webm-2ch-20ms",
+      "samples": 89784,
+      "rmse": 0.00012561444125810736,
+      "codecBytes": 3538944
+    },
+    {
+      "id": "webm-2ch-60ms",
+      "samples": 89784,
+      "rmse": 0.00012470079840300774,
+      "codecBytes": 3473408
+    },
+    {
+      "id": "webm-unknown-segment-size",
+      "samples": 89784,
+      "rmse": 0.00024342790743840315
+    },
+    {
+      "id": "opus-60seconds",
+      "samples": 960000,
+      "codecBytes": 11010048
+    },
+    {
+      "id": "webm-60seconds",
+      "samples": 960000,
+      "codecBytes": 10944512
+    }
+  ]
+}

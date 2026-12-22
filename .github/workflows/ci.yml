@@ -27,6 +27,7 @@ jobs:
       - run: npm run prepare:models
       - run: rustup target add wasm32-unknown-unknown
       - run: cargo fmt --manifest-path codecs/Cargo.toml -- --check
+      - run: cargo test --locked --manifest-path codecs/Cargo.toml
       - run: npm run build
       - run: npm run test:local
       - name: Install independent audio reference
@@ -34,7 +35,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
       - run: npm run test:features
+      - run: npm run test:codecs
       - run: npm run test:openai
+      - run: npm run test:compatibility
       - run: npm run test:stability
       - run: npm run test:endurance
       - run: git diff --exit-code

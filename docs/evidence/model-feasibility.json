@@ -1,0 +1,409 @@
+{
+  "checkedUtc": "2026-12-22T08:37:10.687Z",
+  "scope": "Host workerd, pinned ORT WASM 96 MiB cap; load and configured zero-input inference screening; no quality or cloud certification",
+  "records": [
+    {
+      "id": "english-20m",
+      "repository": "csukuangfj/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17",
+      "revision": "d42f2d9f7ca24806fb667456a18a9f1b60f70d16",
+      "withChineseAsr": false,
+      "files": [
+        {
+          "filename": "encoder-epoch-99-avg-1.int8.onnx",
+          "bytes": 42845182,
+          "sha256": "3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3"
+        },
+        {
+          "filename": "decoder-epoch-99-avg-1.int8.onnx",
+          "bytes": 539499,
+          "sha256": "21e2a2acd961b3ac72f55be2f10f1a285e1b0b0ba010d7c0b6eab141411b163c"
+        },
+        {
+          "filename": "joiner-epoch-99-avg-1.int8.onnx",
+          "bytes": 259572,
+          "sha256": "e085d73b593cf9b0707f370dbd656d58327d3fe36d80d849202ef81df02cb01e"
+        }
+      ],
+      "loaded": false,
+      "before": 16777216,
+      "wasmBytes": 98435072,
+      "error": "RuntimeError: Aborted(). Build with -sASSERTIONS for more info.",
+      "wallMs": 602.008771,
+      "memory": {
+        "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+        "samples": 22,
+        "peak": {
+          "allocated": 19572160,
+          "usedSize": 5307504,
+          "totalSize": 7311360,
+          "embedderHeapUsedSize": 774896,
+          "backingStorageSize": 11485904
+        },
+        "sharedWasmBytes": 98435072,
+        "compiledBytes": 13039225,
+        "accountedMemoryBytes": 131046457,
+        "limitations": [
+          "Shared WASM is omitted by backingStorageSize and added separately.",
+          "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+          "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+        ]
+      }
+    },
+    {
+      "id": "language-identification",
+      "repository": "deepghs/silero-lang95-onnx",
+      "revision": "bf21c4f59503dc182ab4d69328889b93c51bf70f",
+      "withChineseAsr": true,
+      "files": [
+        {
+          "filename": "lang_classifier_95.onnx",
+          "bytes": 16972591,
+          "sha256": "12a91f706ad6ca5a5eba4e84a96739d077e56f121ec71db86a752f62e218a227"
+        }
+      ],
+      "loaded": true,
+      "before": 75890688,
+      "wasmBytes": 91095040,
+      "metadata": [
+        {
+          "inputs": [
+            {
+              "name": "input",
+              "isTensor": true,
+              "type": "float32",
+              "shape": [
+                "batch",
+                "samples"
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "name": "output",
+              "isTensor": true,
+              "type": "float32",
+              "shape": [
+                "batch",
+                "frames"
+              ]
+            },
+            {
+              "name": "2038",
+              "isTensor": true,
+              "type": "float32",
+              "shape": [
+                8,
+                58
+              ]
+            }
+          ]
+        }
+      ],
+      "ran": true,
+      "outputSummary": {
+        "2038": {
+          "dims": [
+            1,
+            58
+          ],
+          "top": [
+            {
+              "index": 21,
+              "value": 1.389845371246338
+            },
+            {
+              "index": 51,
+              "value": -3.0356152057647705
+            },
+            {
+              "index": 38,
+              "value": -7.363045692443848
+            },
+            {
+              "index": 26,
+              "value": -7.924403190612793
+            },
+            {
+              "index": 48,
+              "value": -8.328557014465332
+            }
+          ]
+        },
+        "output": {
+          "dims": [
+            1,
+            95
+          ],
+          "top": [
+            {
+              "index": 1,
+              "value": 0.2963441014289856
+            },
+            {
+              "index": 74,
+              "value": -4.134445667266846
+            },
+            {
+              "index": 94,
+              "value": -6.19654655456543
+            },
+            {
+              "index": 18,
+              "value": -7.412193298339844
+            },
+            {
+              "index": 45,
+              "value": -8.707457542419434
+            }
+          ]
+        }
+      },
+      "codecBytes": 11010048,
+      "decodedSamples": 960000,
+      "wallMs": 3558.266035,
+      "memory": {
+        "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+        "samples": 25,
+        "peak": {
+          "allocated": 21079868,
+          "usedSize": 6448016,
+          "totalSize": 10194944,
+          "embedderHeapUsedSize": 645928,
+          "backingStorageSize": 10238996
+        },
+        "sharedWasmBytes": 91095040,
+        "compiledBytes": 13039225,
+        "accountedMemoryBytes": 125214133,
+        "limitations": [
+          "Shared WASM is omitted by backingStorageSize and added separately.",
+          "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+          "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+        ]
+      }
+    },
+    {
+      "id": "speaker-embedding",
+      "repository": "onnx-community/wespeaker-voxceleb-resnet34-LM",
+      "revision": "6a61a1833ff2583aabeba044f5c8221f00b67ceb",
+      "withChineseAsr": true,
+      "files": [
+        {
+          "filename": "onnx/model_int8.onnx",
+          "bytes": 6685123,
+          "sha256": "6416fae0599c33bdaf7188e99695edc5fafde190a102c511c881245a109de4c3"
+        }
+      ],
+      "loaded": false,
+      "before": 75890688,
+      "wasmBytes": 75890688,
+      "error": "Error: Can't create a session. ERROR_CODE: 9, ERROR_MESSAGE: Could not find an implementation for ConvInteger(10) node with name 'Conv_3_quant'",
+      "wallMs": 1486.139859,
+      "memory": {
+        "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+        "samples": 19,
+        "peak": {
+          "allocated": 17962918,
+          "usedSize": 6300928,
+          "totalSize": 9932800,
+          "embedderHeapUsedSize": 516960,
+          "backingStorageSize": 7513158
+        },
+        "sharedWasmBytes": 75890688,
+        "compiledBytes": 13039225,
+        "accountedMemoryBytes": 106892831,
+        "limitations": [
+          "Shared WASM is omitted by backingStorageSize and added separately.",
+          "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+          "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+        ]
+      }
+    },
+    {
+      "id": "speaker-embedding-float32",
+      "repository": "onnx-community/wespeaker-voxceleb-resnet34-LM",
+      "revision": "6a61a1833ff2583aabeba044f5c8221f00b67ceb",
+      "withChineseAsr": true,
+      "files": [
+        {
+          "filename": "onnx/model.onnx",
+          "bytes": 26535549,
+          "sha256": "3955447b0499dc9e0a4541a895df08b03c69098eba4e56c02b5603e9f7f4fcbb"
+        }
+      ],
+      "loaded": false,
+      "before": 75890688,
+      "wasmBytes": 97517568,
+      "error": "RuntimeError: Aborted(). Build with -sASSERTIONS for more info.",
+      "wallMs": 1655.1806499999993,
+      "memory": {
+        "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+        "samples": 27,
+        "peak": {
+          "allocated": 20813248,
+          "usedSize": 5928328,
+          "totalSize": 9408512,
+          "embedderHeapUsedSize": 774896,
+          "backingStorageSize": 10629840
+        },
+        "sharedWasmBytes": 97517568,
+        "compiledBytes": 13039225,
+        "accountedMemoryBytes": 131370041,
+        "limitations": [
+          "Shared WASM is omitted by backingStorageSize and added separately.",
+          "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+          "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+        ]
+      }
+    },
+    {
+      "id": "speaker-segmentation",
+      "repository": "csukuangfj/sherpa-onnx-pyannote-segmentation-3-0",
+      "revision": "9403a6902bb58e3d5ae8c7e77c3422de279db2e0",
+      "withChineseAsr": true,
+      "files": [
+        {
+          "filename": "model.int8.onnx",
+          "bytes": 1540506,
+          "sha256": "d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d"
+        }
+      ],
+      "loaded": true,
+      "before": 75890688,
+      "wasmBytes": 75890688,
+      "metadata": [
+        {
+          "inputs": [
+            {
+              "name": "x",
+              "isTensor": true,
+              "type": "float32",
+              "shape": [
+                "N",
+                1,
+                "T"
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "name": "y",
+              "isTensor": true,
+              "type": "float32",
+              "shape": [
+                "N",
+                "T",
+                7
+              ]
+            }
+          ]
+        }
+      ],
+      "ran": true,
+      "outputSummary": {
+        "y": {
+          "dims": [
+            1,
+            589,
+            7
+          ],
+          "top": [
+            {
+              "index": 532,
+              "value": 0
+            },
+            {
+              "index": 539,
+              "value": 0
+            },
+            {
+              "index": 595,
+              "value": 0
+            },
+            {
+              "index": 609,
+              "value": 0
+            },
+            {
+              "index": 623,
+              "value": 0
+            }
+          ]
+        }
+      },
+      "codecBytes": 0,
+      "decodedSamples": 0,
+      "wallMs": 1921.6377150000008,
+      "memory": {
+        "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+        "samples": 18,
+        "peak": {
+          "allocated": 16293368,
+          "usedSize": 4503220,
+          "totalSize": 6787072,
+          "embedderHeapUsedSize": 645928,
+          "backingStorageSize": 8860368
+        },
+        "sharedWasmBytes": 75890688,
+        "compiledBytes": 13039225,
+        "accountedMemoryBytes": 105223281,
+        "limitations": [
+          "Shared WASM is omitted by backingStorageSize and added separately.",
+          "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+          "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+        ]
+      }
+    }
+  ],
+  "screenedByMetadata": [
+    {
+      "repository": "csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20",
+      "revision": "98590b7ed6443e77b714204da2757d75e1a642f4",
+      "filename": "encoder-epoch-99-avg-1.int8.onnx",
+      "bytes": 181895032
+    },
+    {
+      "repository": "csukuangfj/sherpa-onnx-streaming-zipformer-ar_en_id_ja_ru_th_vi_zh-2025-02-10",
+      "revision": "c6726c1147387ad2a11148b33973135d92a55e6c",
+      "filename": "encoder-epoch-75-avg-11-chunk-16-left-128.int8.onnx",
+      "bytes": 296583597
+    },
+    {
+      "repository": "csukuangfj/sherpa-onnx-whisper-tiny",
+      "revision": "65176e2deb88badc814a94058666cadccc29b61c",
+      "encoderBytes": 12937772,
+      "decoderBytes": 89855401
+    },
+    {
+      "repository": "livekit/turn-detector",
+      "revision": "fba34c38ad5d30a63ebb83a9e6bf271cf4c91d67",
+      "filename": "model_quantized.onnx",
+      "bytes": 165035487
+    },
+    {
+      "repository": "Helsinki-NLP/opus-mt-zh-en",
+      "revision": "cf109095479db38d6df799875e34039d4938aaa6",
+      "filename": "pytorch_model.bin",
+      "bytes": 312087009
+    }
+  ],
+  "decisions": {
+    "english-20m": "Session load failed within 96 MiB ORT cap; no quality certification.",
+    "language-identification": "Loads and identifies the fixed Chinese fixture, but fails the current capacity-admission gate: the retained additional ORT heap exceeds headroom over the accepted broad-workload cloud peak. Not enabled; no claim of broad language quality or joint cloud certification.",
+    "speaker-embedding": "Missing ConvInteger(10) in pinned ORT WASM.",
+    "speaker-embedding-float32": "Allocation failed with Chinese ASR resident.",
+    "speaker-segmentation": "Zero-input inference works; no accepted embedding/clustering/identity chain, so full diarization not enabled."
+  },
+  "languageIdentificationAdmission": {
+    "rule": "A retained auxiliary WASM allocation must fit the headroom above the observed accepted broad-workload peak. Do not rely on a different GC schedule or a narrower workload to admit the extra model.",
+    "baselineCloudPeakBytes": 131982368,
+    "isolateBudgetBytes": 134217728,
+    "remainingHeadroomBytes": 2235360,
+    "retainedAdditionalOrtBytes": 15204352,
+    "budgetedCombinedPeakBytes": 147186720,
+    "admitted": false,
+    "limitations": [
+      "This is a conservative capacity-admission calculation, not a measured joint cloud peak or a proof that every alternative implementation is impossible.",
+      "Quality and cloud feature acceptance are skipped because this candidate fails the current co-resident capacity-admission gate."
+    ]
+  }
+}

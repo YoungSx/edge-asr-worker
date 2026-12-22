@@ -59,10 +59,10 @@ function fft(re, im) {
     }
   }
 }
-function featureAt(read, f, length, result, offset) {
-  const re = new Float64Array(N),
-    im = new Float64Array(N),
-    frame = new Float64Array(W);
+function featureAt(read, f, length, result, offset, scratch) {
+  const { re, im, frame } = scratch;
+  re.fill(0);
+  im.fill(0);
   const start = f * SHIFT + SHIFT / 2 - W / 2;
   let mean = 0;
   for (let j = 0; j < W; j++) {
@@ -87,6 +87,8 @@ function featureAt(read, f, length, result, offset) {
 // Retains only samples needed by the next 25 ms window. Padding occurs once at EOS.
 export class StreamingFbank {
   constructor(tailSeconds = 0.3) {
+    // Reuse FFT/frame storage instead of allocating ~11 KiB per feature frame.
+    this.scratch = { re: new Float64Array(N), im: new Float64Array(N), frame: new Float64Array(W) };
     this.tail = Math.round(tailSeconds * 16000);
     this.samples = new Float32Array();
     this.base = 0;
@@ -108,7 +110,8 @@ export class StreamingFbank {
     const frames = Math.max(0, last - this.frame),
       data = new Float32Array(frames * BINS);
     const read = (i) => (i >= this.total ? 0 : this.samples[i - this.base]);
-    for (let i = 0; i < frames; i++) featureAt(read, this.frame++, length, data, i * BINS);
+    for (let i = 0; i < frames; i++)
+      featureAt(read, this.frame++, length, data, i * BINS, this.scratch);
     const discardTo = Math.min(this.total, Math.max(0, this.frame * SHIFT - 120));
     this.samples = this.samples.slice(discardTo - this.base);
     this.base = discardTo;

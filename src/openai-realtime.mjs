@@ -2,6 +2,8 @@ import { ApiError, errorBody } from './errors.mjs';
 import { parseOptions } from './text.mjs';
 import { VoiceActivityDetector, DEFAULT_VAD_CONFIG, parseVadConfig } from './vad.mjs';
 import { RealtimeResampler } from './resampler.mjs';
+import { decodeG711 } from './g711.mjs';
+import { NoiseReducer, parseNoiseReduction } from './noise-reduction.mjs';
 
 const id = (prefix) => prefix + crypto.randomUUID().replaceAll('-', '');
 const invalid = (message, param, code = 'invalid_parameter') =>
@@ -34,9 +36,15 @@ export function parseTranscriptionSession(update, current = defaultTranscription
   object(update, ['type', 'audio', 'include'], 'session');
   if (update.type !== undefined && update.type !== 'transcription')
     throw invalid('Use a transcription session.', 'session.type');
-  if (update.include !== undefined && (!Array.isArray(update.include) || update.include.length))
-    throw invalid('Log probabilities are unavailable for this model.', 'session.include');
+  if (
+    update.include !== undefined &&
+    (!Array.isArray(update.include) ||
+      update.include.length > 1 ||
+      update.include.some((v) => v !== 'item.input_audio_transcription.logprobs'))
+  )
+    throw invalid('Use item.input_audio_transcription.logprobs.', 'session.include');
   const next = structuredClone(current);
+  if (update.include !== undefined) next.include = [...update.include];
   if (update.audio !== undefined) {
     object(update.audio, ['input'], 'session.audio');
     if (update.audio.input !== undefined) {
@@ -48,18 +56,26 @@ export function parseTranscriptionSession(update, current = defaultTranscription
       );
       if (input.format !== undefined) {
         object(input.format, ['type', 'rate'], 'session.audio.input.format');
-        const format = { ...next.audio.input.format, ...input.format };
-        if (format.type !== 'audio/pcm' || format.rate !== 24000)
-          throw invalid('Use mono PCM16 at 24 kHz.', 'session.audio.input.format');
+        const format =
+          input.format.type && input.format.type !== next.audio.input.format.type
+            ? { ...input.format }
+            : { ...next.audio.input.format, ...input.format };
+        if (
+          format.type === 'audio/pcm'
+            ? format.rate !== 24000
+            : !['audio/pcmu', 'audio/pcma'].includes(format.type) || format.rate !== undefined
+        )
+          throw invalid(
+            'Use mono PCM16 at 24 kHz or G.711 at 8 kHz.',
+            'session.audio.input.format',
+          );
         next.audio.input.format = format;
       }
       if (input.noise_reduction !== undefined) {
-        if (input.noise_reduction !== null)
-          throw invalid(
-            'Noise reduction is unavailable; use null.',
-            'session.audio.input.noise_reduction',
-          );
-        next.audio.input.noise_reduction = null;
+        next.audio.input.noise_reduction = parseNoiseReduction(
+          input.noise_reduction,
+          next.audio.input.noise_reduction,
+        );
       }
       if (input.transcription !== undefined) {
         object(
@@ -187,13 +203,18 @@ export function openOpenAiRealtime(
     itemId,
     previousItemId = null,
     text = '';
+  let emittedLogprobs = 0;
   let bufferSamples = 0,
     audioPosition = 0,
     committing = false;
-  let resampler = new RealtimeResampler(),
+  const inputRate = () => (configuration.audio.input.format.type === 'audio/pcm' ? 24000 : 8000);
+  let resampler = new RealtimeResampler(inputRate()),
     pending = new Float32Array(),
     preRoll = [],
     idle;
+  let noiseReducer = configuration.audio.input.noise_reduction
+    ? new NoiseReducer(configuration.audio.input.noise_reduction)
+    : null;
   let detector = new VoiceActivityDetector(configuration.audio.input.turn_detection ?? {});
   const describe = () => ({
     ...configuration,
@@ -217,6 +238,7 @@ export function openOpenAiRealtime(
     transcriber = undefined;
     itemId = undefined;
     text = '';
+    emittedLogprobs = 0;
     controller = new AbortController();
   };
   const close = (code = 1000, reason = 'Closed') => {
@@ -304,28 +326,32 @@ export function openOpenAiRealtime(
     const options = parseOptions({
       prompt: settings.audio.input.transcription.prompt,
       keywords: settings.audio.input.transcription.keywords,
+      include: settings.include?.length ? ['logprobs'] : [],
     });
     transcriber = await createTranscriber(options, controller.signal);
     controller.signal.throwIfAborted();
   };
-  const delta = (value) => {
+  const delta = (value, logprobs = []) => {
     if (!value.startsWith(text)) throw new Error('Transcript revised an emitted prefix.');
     const addition = value.slice(text.length);
     text = value;
-    if (addition)
+    const hasScores = configuration.include?.length && logprobs.length > emittedLogprobs;
+    if (addition || hasScores)
       send({
         type: 'conversation.item.input_audio_transcription.delta',
         item_id: itemId,
         content_index: 0,
         delta: addition,
+        ...(configuration.include?.length ? { logprobs: logprobs.slice(emittedLogprobs) } : {}),
       });
+    if (addition || hasScores) emittedLogprobs = logprobs.length;
   };
   const push = async (samples) => {
     if (!itemId) itemId = id('item_');
     await ensureTranscriber();
     for (const event of await transcriber.push(samples)) {
       controller.signal.throwIfAborted();
-      if (event.type === 'transcription.partial') delta(event.text);
+      if (event.type === 'transcription.partial') delta(event.text, event.logprobs);
     }
   };
   const commit = async () => {
@@ -353,13 +379,25 @@ export function openOpenAiRealtime(
       controller.signal.throwIfAborted();
       const result = events.find((event) => event.type === 'transcription.done');
       if (!result) throw new Error('Missing final transcription.');
-      delta(result.text);
+      delta(result.text, result.logprobs);
+      send({
+        type: 'conversation.item.done',
+        previous_item_id: previousItemId,
+        item: {
+          id: itemId,
+          type: 'message',
+          role: 'user',
+          status: 'completed',
+          content: [{ type: 'input_audio', transcript: result.text }],
+        },
+      });
       send({
         type: 'conversation.item.input_audio_transcription.completed',
         item_id: itemId,
         content_index: 0,
         transcript: result.text,
         usage: { type: 'duration', seconds: Math.ceil(bufferSamples / 16000) },
+        ...(configuration.include?.length ? { logprobs: result.logprobs ?? [] } : {}),
       });
       previousItemId = itemId;
       disposeTurn();
@@ -372,6 +410,7 @@ export function openOpenAiRealtime(
     }
   };
   const normalized = async (samples, final = false) => {
+    if (noiseReducer) samples = noiseReducer.push(samples);
     if (configuration.audio.input.turn_detection === null) {
       bufferSamples += samples.length;
       audioPosition += samples.length;
@@ -419,7 +458,11 @@ export function openOpenAiRealtime(
   };
   const handle = async (message) => {
     if (message.type === 'session.update') {
-      if (bufferSamples || pending.length || Math.ceil(resampler.total / 1.5) > resampler.next)
+      if (
+        bufferSamples ||
+        pending.length ||
+        Math.ceil(resampler.total / resampler.ratio) > resampler.next
+      )
         throw invalid(
           'Update settings between audio turns or clear the input buffer.',
           'session',
@@ -429,18 +472,38 @@ export function openOpenAiRealtime(
       disposeTurn();
       await ensureTranscriber(next);
       configuration = next;
+      resampler = new RealtimeResampler(inputRate());
+      noiseReducer = configuration.audio.input.noise_reduction
+        ? new NoiseReducer(configuration.audio.input.noise_reduction)
+        : null;
       detector = new VoiceActivityDetector(configuration.audio.input.turn_detection ?? {});
       send({ type: 'session.updated', session: describe() });
     } else if (message.type === 'input_audio_buffer.append') {
-      const view = new DataView(message.pcm.buffer, message.pcm.byteOffset, message.pcm.byteLength);
-      const audio = new Float32Array(message.pcm.length / 2);
-      for (let i = 0; i < audio.length; i++) audio[i] = view.getInt16(i * 2, true) / 32768;
+      const format = configuration.audio.input.format.type;
+      if (message.format !== format)
+        throw invalid(
+          'Wait for session.updated before sending the new audio format.',
+          'audio',
+          'invalid_state',
+        );
+      let audio;
+      if (format === 'audio/pcm') {
+        if (message.pcm.length % 2)
+          throw invalid('Use complete PCM16 samples.', 'audio', 'invalid_audio');
+        const view = new DataView(
+          message.pcm.buffer,
+          message.pcm.byteOffset,
+          message.pcm.byteLength,
+        );
+        audio = new Float32Array(message.pcm.length / 2);
+        for (let i = 0; i < audio.length; i++) audio[i] = view.getInt16(i * 2, true) / 32768;
+      } else audio = decodeG711(message.pcm, format);
       await normalized(resampler.push(audio));
     } else if (message.type === 'input_audio_buffer.commit') {
       const buffered =
         bufferSamples +
         pending.length +
-        Math.max(0, Math.ceil(resampler.total / 1.5) - resampler.next);
+        Math.max(0, Math.ceil(resampler.total / resampler.ratio) - resampler.next);
       if (buffered < 1600)
         throw invalid(
           'Commit requires at least 100 ms of audio.',
@@ -453,12 +516,15 @@ export function openOpenAiRealtime(
       } finally {
         committing = false;
       }
-      resampler = new RealtimeResampler();
+      resampler = new RealtimeResampler(inputRate());
       if (bufferSamples >= 1600 || itemId) await commit();
     } else if (message.type === 'input_audio_buffer.clear') {
       disposeTurn();
-      resampler = new RealtimeResampler();
+      resampler = new RealtimeResampler(inputRate());
       pending = new Float32Array();
+      noiseReducer = configuration.audio.input.noise_reduction
+        ? new NoiseReducer(configuration.audio.input.noise_reduction)
+        : null;
       preRoll = [];
       bufferSamples = 0;
       audioPosition = Math.ceil(totalRawSamples / 1.5);
@@ -514,11 +580,18 @@ export function openOpenAiRealtime(
             'invalid_audio',
           );
         const raw = atob(message.audio);
-        if (!raw.length || raw.length % 2 || raw.length > 48000)
-          throw invalid('Use complete PCM16 samples.', 'audio', 'invalid_audio');
+        const pcm = configuration.audio.input.format.type === 'audio/pcm';
+        if (!raw.length || (pcm && raw.length % 2) || raw.length > (pcm ? 48000 : 8000))
+          throw invalid(
+            'Use complete samples, at most one second per event.',
+            'audio',
+            'invalid_audio',
+          );
         message.pcm = Uint8Array.from(raw, (char) => char.charCodeAt(0));
+        message.format = configuration.audio.input.format.type;
         delete message.audio;
-        bytes = raw.length;
+        // Queue, session and budget accounting use equivalent 24 kHz PCM16 bytes.
+        bytes = raw.length * (pcm ? 1 : 6);
       }
       if (queuedMessages >= 64 || queuedBytes + bytes > 96000)
         throw new ApiError(

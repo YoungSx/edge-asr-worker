@@ -2,6 +2,7 @@ import manifest from '../config/model.json';
 import { StreamingFbank } from './fbank.mjs';
 import { HotwordBias, punctuate } from './text.mjs';
 import { VoiceActivityDetector } from './vad.mjs';
+import { selectedLogProbability } from './probability.mjs';
 import { ort, initializeRuntime, wasmMemoryBytes } from './runtime.mjs';
 import { loadSession, modelLoadMaxChunkBytes } from './model-assets.mjs';
 
@@ -61,6 +62,8 @@ export class StreamingDecoder {
     this.states = {};
     this.history = [-1, 0];
     this.words = [];
+    this.logprobs = [];
+    this.recordProbabilities = options.includeLogprobs || options.format === 'verbose_json';
     this.pending = new Float32Array();
     this.chunks = 0;
     this.disposed = false;
@@ -134,17 +137,24 @@ export class StreamingDecoder {
             encoder_out.dispose();
           }
           let best = 0;
+          let logprob;
           try {
             const logits = joined.logit.data,
               biases = this.bias.next(this.history.slice(2));
             for (let i = 1; i < logits.length; i++)
               if (logits[i] + (biases.get(i) ?? 0) > logits[best] + (biases.get(best) ?? 0))
                 best = i;
+            if (this.recordProbabilities && best !== 0 && best !== 2)
+              logprob = selectedLogProbability(logits, best);
           } finally {
             dispose(joined);
           }
           if (best !== 0 && best !== 2) {
             this.history.push(best);
+            if (this.recordProbabilities) {
+              const token = this.engine.tokens[best].replaceAll('▁', ' ');
+              this.logprobs.push({ token, bytes: [...new TextEncoder().encode(token)], logprob });
+            }
             const start = this.chunks * 0.32 + t * 0.04;
             this.words.push({
               word: this.engine.tokens[best].replaceAll('▁', ' '),
@@ -184,6 +194,7 @@ export class StreamingTranscriber {
     this.chunks = 0;
     this.segments = [];
     this.tokenIds = [];
+    this.logprobs = [];
     this.detector = new VoiceActivityDetector(options.vadConfig);
     this.preRoll = [];
     this.pending = new Float32Array();
@@ -193,6 +204,9 @@ export class StreamingTranscriber {
   }
   partial() {
     return this.segments.map((s) => s.text).join('') + (this.decoder?.text ?? '');
+  }
+  probabilities() {
+    return [...this.logprobs, ...(this.decoder?.logprobs ?? [])];
   }
   async finishSegment(end, events) {
     if (!this.decoder) return;
@@ -211,7 +225,19 @@ export class StreamingTranscriber {
       end: Math.min(duration, end),
       text,
       words,
+      tokens: this.decoder.history.slice(2),
+      seek: Math.round(this.offset * 100),
+      temperature: 0,
+      ...(this.options.includeLogprobs ? { logprobs: [...this.decoder.logprobs] } : {}),
+      ...(this.decoder.logprobs.length
+        ? {
+            avg_logprob:
+              this.decoder.logprobs.reduce((n, p) => n + p.logprob, 0) /
+              this.decoder.logprobs.length,
+          }
+        : {}),
     };
+    this.logprobs.push(...this.decoder.logprobs);
     this.tokenIds.push(...this.decoder.history.slice(2));
     this.chunks += this.decoder.chunks;
     this.decoder.dispose();
@@ -263,7 +289,11 @@ export class StreamingTranscriber {
       this.pending = this.pending.slice(at);
     }
     if (this.partial() !== before)
-      events.push({ type: 'transcription.partial', text: this.partial() });
+      events.push({
+        type: 'transcription.partial',
+        text: this.partial(),
+        ...(this.options.includeLogprobs ? { logprobs: this.probabilities() } : {}),
+      });
     if (final) {
       await this.finishSegment(this.total / 16000, events);
       this.done = true;
@@ -276,6 +306,8 @@ export class StreamingTranscriber {
       text: this.segments.map((s) => s.text).join(''),
       segments: this.segments,
       duration: this.total / 16000,
+      usage: { type: 'duration', seconds: Math.ceil(this.total / 16000) },
+      ...(this.options.includeLogprobs ? { logprobs: this.probabilities() } : {}),
       punctuation: !!this.options.punctuation,
       chunks: this.chunks + (this.decoder?.chunks ?? 0),
       wasmBytes: wasmMemoryBytes(),

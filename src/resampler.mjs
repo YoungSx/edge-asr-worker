@@ -1,6 +1,8 @@
-// Streaming port of the codec's 32-tap windowed-sinc resampler, for 24 kHz PCM.
+// Streaming port of the codec's 32-tap windowed-sinc resampler.
 export class RealtimeResampler {
-  constructor() {
+  constructor(rate = 24000) {
+    if (![8000, 24000].includes(rate)) throw new Error('Unsupported realtime rate.');
+    this.ratio = rate / 16000;
     this.samples = new Float32Array();
     this.base = 0;
     this.total = 0;
@@ -14,11 +16,13 @@ export class RealtimeResampler {
     samples.set(input, this.samples.length);
     this.samples = samples;
     this.total += input.length;
-    const end = Math.max(this.next, Math.ceil((this.total - (final ? 0 : 16)) / 1.5));
+    const end = Math.max(this.next, Math.ceil((this.total - (final ? 0 : 16)) / this.ratio));
     const output = new Float32Array(end - this.next);
-    const cutoff = (16000 / 24000) * 0.94;
+    // Upsampling needs reconstruction at the source Nyquist frequency; the
+    // antialias transition margin belongs only to the downsampling path.
+    const cutoff = this.ratio < 1 ? 1 : (1 / this.ratio) * 0.94;
     for (let at = 0; this.next < end; this.next++, at++) {
-      const center = this.next * 1.5;
+      const center = this.next * this.ratio;
       let sum = 0,
         weight = 0;
       for (let i = -15; i <= 16; i++) {
@@ -35,7 +39,10 @@ export class RealtimeResampler {
       }
       output[at] = sum / weight;
     }
-    const discard = Math.max(0, Math.min(this.total, Math.floor(this.next * 1.5) - 16) - this.base);
+    const discard = Math.max(
+      0,
+      Math.min(this.total, Math.floor(this.next * this.ratio) - 16) - this.base,
+    );
     this.samples = this.samples.slice(discard);
     this.base += discard;
     this.finished = final;

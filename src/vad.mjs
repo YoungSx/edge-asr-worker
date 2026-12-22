@@ -1,4 +1,5 @@
 import { ApiError } from './errors.mjs';
+import { unsupportedCapability } from './capabilities.mjs';
 
 export const DEFAULT_VAD_CONFIG = {
   type: 'server_vad',
@@ -8,6 +9,8 @@ export const DEFAULT_VAD_CONFIG = {
 };
 
 export function parseVadConfig(value, current = DEFAULT_VAD_CONFIG, param = 'chunking_strategy') {
+  if (value?.type === 'semantic_vad')
+    throw unsupportedCapability('Semantic VAD requires a separate model.', param);
   const fields = ['type', 'threshold', 'prefix_padding_ms', 'silence_duration_ms'];
   if (
     !value ||

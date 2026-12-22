@@ -24,6 +24,24 @@ test('incremental Fbank is invariant to PCM packet boundaries and retains a boun
     assert.throws(() => features.push(new Float32Array()), /finished/);
   }
 });
+test('interleaved feature streams keep independent reusable FFT workspaces', () => {
+  const a = Float32Array.from({ length: 4800 }, (_, i) => 0.2 * Math.sin(i * 0.2));
+  const b = Float32Array.from({ length: 4800 }, (_, i) => 0.3 * Math.cos(i * 0.07));
+  const expectedA = fbank(a).data,
+    expectedB = fbank(b).data;
+  const first = new StreamingFbank(),
+    second = new StreamingFbank(),
+    partsA = [],
+    partsB = [];
+  for (let at = 0; at < a.length; at += 320) {
+    partsA.push(...first.push(a.subarray(at, at + 320)).data);
+    partsB.push(...second.push(b.subarray(at, at + 320)).data);
+  }
+  partsA.push(...first.push(new Float32Array(), true).data);
+  partsB.push(...second.push(new Float32Array(), true).data);
+  assert.deepEqual(Float32Array.from(partsA), expectedA);
+  assert.deepEqual(Float32Array.from(partsB), expectedB);
+});
 test('VAD suppresses silence, detects onset and requires hangover before endpoint', () => {
   const vad = new VoiceActivityDetector(),
     silence = new Float32Array(320),

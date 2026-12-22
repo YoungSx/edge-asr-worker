@@ -1,0 +1,63 @@
+{
+  "checkedUtc": "2026-12-22T08:47:45.977Z",
+  "source": "Cloudflare GraphQL durableObjectsPeriodicGroups.max.memoryUsageBytes",
+  "metricDescription": "Maximum isolate memory usage reported by Durable Object periodic metrics - bytes",
+  "scope": {
+    "start": "2026-12-22T08:23:18Z",
+    "end": "2026-12-22T08:47:45Z",
+    "namespaceCount": 1,
+    "objectCount": 1
+  },
+  "peakIsolateMemoryBytes": 143180478,
+  "peakIsolateMemoryMiB": 136.54754447937012,
+  "exceededMemoryErrors": 0,
+  "exceededCpuErrors": 0,
+  "records": [
+    {
+      "minute": "2026-12-22T08:25:00Z",
+      "measurements": 1,
+      "peakIsolateMemoryBytes": 108966546,
+      "maxActiveWebSockets": 1,
+      "exceededCpuErrors": 0,
+      "exceededMemoryErrors": 0
+    },
+    {
+      "minute": "2026-12-22T08:28:00Z",
+      "measurements": 1,
+      "peakIsolateMemoryBytes": 107674928,
+      "maxActiveWebSockets": 1,
+      "exceededCpuErrors": 0,
+      "exceededMemoryErrors": 0
+    },
+    {
+      "minute": "2026-12-22T08:35:00Z",
+      "measurements": 1,
+      "peakIsolateMemoryBytes": 96926439,
+      "maxActiveWebSockets": 0,
+      "exceededCpuErrors": 0,
+      "exceededMemoryErrors": 0
+    },
+    {
+      "minute": "2026-12-22T08:40:00Z",
+      "measurements": 1,
+      "peakIsolateMemoryBytes": 94474466,
+      "maxActiveWebSockets": 0,
+      "exceededCpuErrors": 0,
+      "exceededMemoryErrors": 0
+    },
+    {
+      "minute": "2026-12-22T08:46:00Z",
+      "measurements": 1,
+      "peakIsolateMemoryBytes": 143180478,
+      "maxActiveWebSockets": 1,
+      "exceededCpuErrors": 0,
+      "exceededMemoryErrors": 0
+    }
+  ],
+  "limitations": [
+    "Observed periodic platform peak in the selected audit interval; unsampled transients are not measured.",
+    "Scope follows DO namespaces/objects used by this Worker; periodic metrics do not expose script versions.",
+    "Use a period in which the deployed source and runtime artifacts are known and unchanged."
+  ],
+  "acceptance": "Rejected: observed peak exceeded 128 MiB, despite zero limit errors. A later revision reuses Fbank FFT workspaces; see separate current acceptance evidence."
+}

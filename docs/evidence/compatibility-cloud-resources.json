@@ -1,0 +1,73 @@
+{
+  "checkedUtc": "2026-12-22T09:26:20.987403+00:00",
+  "scope": "Two bounded cloud acceptance intervals; both use codec-heap release. The final interval additionally verifies the G.711 reconstruction-cutoff correction.",
+  "broadFormatAndRealtime": {
+    "checkedUtc": "2026-12-22T09:15:10.553Z",
+    "source": "Cloudflare GraphQL durableObjectsPeriodicGroups.max.memoryUsageBytes",
+    "metricDescription": "Maximum isolate memory usage reported by Durable Object periodic metrics - bytes",
+    "scope": {
+      "start": "2026-12-22T09:11:35Z",
+      "end": "2026-12-22T09:15:09Z",
+      "namespaceCount": 1,
+      "objectCount": 1
+    },
+    "peakIsolateMemoryBytes": 131982368,
+    "peakIsolateMemoryMiB": 125.86819458007812,
+    "exceededMemoryErrors": 0,
+    "exceededCpuErrors": 0,
+    "records": [
+      {
+        "minute": "2026-12-22T09:11:00Z",
+        "measurements": 1,
+        "peakIsolateMemoryBytes": 131982368,
+        "maxActiveWebSockets": 1,
+        "exceededCpuErrors": 0,
+        "exceededMemoryErrors": 0
+      }
+    ],
+    "limitations": [
+      "Observed periodic platform peak in the selected audit interval; unsampled transients are not measured.",
+      "Scope follows DO namespaces/objects used by this Worker; periodic metrics do not expose script versions.",
+      "Use a period in which the deployed source and runtime artifacts are known and unchanged."
+    ]
+  },
+  "finalG711Revision": {
+    "checkedUtc": "2026-12-22T09:25:06.941Z",
+    "source": "Cloudflare GraphQL durableObjectsPeriodicGroups.max.memoryUsageBytes",
+    "metricDescription": "Maximum isolate memory usage reported by Durable Object periodic metrics - bytes",
+    "scope": {
+      "start": "2026-12-22T09:23:19Z",
+      "end": "2026-12-22T09:25:05Z",
+      "namespaceCount": 1,
+      "objectCount": 1
+    },
+    "peakIsolateMemoryBytes": 115172998,
+    "peakIsolateMemoryMiB": 109.8375301361084,
+    "exceededMemoryErrors": 0,
+    "exceededCpuErrors": 0,
+    "records": [
+      {
+        "minute": "2026-12-22T09:23:00Z",
+        "measurements": 1,
+        "peakIsolateMemoryBytes": 115172998,
+        "maxActiveWebSockets": 1,
+        "exceededCpuErrors": 0,
+        "exceededMemoryErrors": 0
+      }
+    ],
+    "limitations": [
+      "Observed periodic platform peak in the selected audit interval; unsampled transients are not measured.",
+      "Scope follows DO namespaces/objects used by this Worker; periodic metrics do not expose script versions.",
+      "Use a period in which the deployed source and runtime artifacts are known and unchanged."
+    ]
+  },
+  "maxObservedPeakBytes": 131982368,
+  "maxObservedPeakMiB": 125.86819458007812,
+  "exceededMemoryErrors": 0,
+  "exceededCpuErrors": 0,
+  "limitations": [
+    "Only periodic platform samples in the selected intervals are measured.",
+    "The broad interval predates the G.711 cutoff-only correction, which changes no allocations. Final G.711 cases were rerun separately.",
+    "No claim that every input or unobserved transient fits. Keep a single active session and the documented input bounds."
+  ]
+}

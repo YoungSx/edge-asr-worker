@@ -200,6 +200,9 @@ try {
     ['mp3', ['-c:a', 'libmp3lame', '-b:a', '64k']],
     ['m4a', ['-c:a', 'aac', '-b:a', '64k']],
     ['ogg', ['-c:a', 'libvorbis', '-q:a', '4']],
+    ['opus', ['-c:a', 'libopus', '-b:a', '32k']],
+    ['webm', ['-c:a', 'libopus', '-b:a', '32k']],
+    ['flac', ['-c:a', 'flac']],
     ['wav', ['-ar', '44100', '-ac', '2', '-c:a', 'pcm_s16le']],
   ]) {
     const destination = `test/output/formats/speech.${format}`;
@@ -223,6 +226,7 @@ try {
       [
         '-v',
         'error',
+        ...(['opus', 'webm'].includes(format) ? ['-c:a', 'libopus'] : []),
         '-i',
         destination,
         ...(format === 'wav' ? ['-af', 'pan=mono|c0=0.5*c0+0.5*c1'] : []),

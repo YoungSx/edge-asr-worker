@@ -22,13 +22,15 @@ ORT 1.23.2 is statically imported as a `CompiledWasm` module. Checked loader sub
 
 Model files are host-verified against SHA256. The DO loads asset parts directly into preallocated ORT memory using bounded readers, without a complete JS model buffer or virtual filesystem. ORT still allocates parsing and inference storage.
 
-Symphonia audio decoding is compiled from locked Rust dependencies into a second precompiled module, capped at 16 MiB. It imports no filesystem, threads or network functions. Its packet decoder downmixes one/two channels and applies a bounded windowed-sinc resampler to 16 kHz. MP3 gapless information and simple M4A edit-list priming are handled. The canonical PCM16 WAV path retains strict RIFF validation and bypasses this module.
+Symphonia audio decoding is compiled from locked Rust dependencies into a second precompiled module, capped at 16 MiB. It imports no filesystem, threads or network functions. Its linear memory belongs to one file decode and is released afterward; compiled code remains reusable. Its packet decoder downmixes one/two channels and applies a bounded windowed-sinc resampler to 16 kHz. MP3 gapless information and simple M4A edit-list priming are handled. The canonical PCM16 WAV path retains strict RIFF validation and bypasses this module.
 
 Cargo artifacts live in ignored `research/codec-target`, outside the deployable `build` directory; only `index.js`, `ort.wasm` and `codecs.wasm` are deployable modules. This prevents cached crate binaries from being uploaded through Wrangler's module rules.
 
 ## Incremental inference
 
 `StreamingFbank` emits ready 25 ms frames with 10 ms shift, retaining only the next window's samples. It appends 0.3 seconds of silence once at utterance EOS. `StreamingDecoder` consumes 39 feature frames at stride 32 and keeps acoustic caches, decoder context and token history across packets. Temporary tensors are disposed after every inference; all per-session tensors are disposed on endpoint, completion, cancellation or error.
+
+Each feature stream reuses its FFT and frame workspace. This avoids allocating roughly 11 KiB per feature frame and reduces garbage during paced realtime input. Workspaces belong to one stream so interleaved streams cannot overwrite one another.
 
 `StreamingTranscriber` optionally adds energy VAD with 200 ms pre-roll and 600 ms hangover. It emits cumulative partials and completed segments, rebuilding acoustic state at detected utterance boundaries. Continuous speech does not reset merely because a packet or 15-second boundary has passed. Long recordings are stitched from completed segments in order.
 
@@ -55,3 +57,9 @@ SQLite stores a single UTC-day budget row. A reservation is 60 seconds and occur
 The model and active session guard are shared across DOs in an isolate. The implementation allows one active request/session at a time and retains one model cache. It does not increase the platform CPU configuration. JavaScript timers/cancellation cannot preempt synchronous WASM; checks occur between model calls.
 
 ORT/codec byte headers measure their own linear memories. The stability harness separately samples CDP V8 heap, embedder heap and backing stores, adds shared ORT memory and a compiled-artifact allowance, and records the accounting boundary. The local accounting is not platform telemetry. The separate `check:cloud:resources` script reads Cloudflare's periodic DO isolate-memory peak and CPU/memory-limit counters for the audited namespace/object and interval; unsampled transients and other workloads remain outside its scope. Actual cloud acceptance covers bounded inputs, repeat calls, realtime, cancellation and recovery without resource-limit errors.
+
+## Compatibility additions
+
+Pinned pure-Rust Opus decoding shares the existing 16 MiB codec module with FLAC and other formats. OGG integrity checks and WebM padding metadata parsing reject damaged inputs and preserve Opus pre-skip, gain and trailing trim. Raw G.711 uses a bounded JavaScript decoder and full-source-bandwidth 8 kHz reconstruction; realtime accounting normalizes its 8 kHz frames to the equivalent 24 kHz PCM byte budget.
+
+Token scores are computed only on request or for verbose segment averages, from the unmodified joiner distribution along the greedy path. Scores do not alter decoding. Realtime optional DSP has constant state and operates on resampled 16 kHz audio before VAD/features. Model discovery lists actual capabilities; the separate host-only model-probe entrypoint never enters deployment output.

@@ -10,26 +10,27 @@ Authenticated `GET /v1/models` returns an OpenAI-style list containing `zipforme
 
 Send `multipart/form-data`:
 
-| Field                       | Values                                                                        |
-| --------------------------- | ----------------------------------------------------------------------------- |
-| `file`                      | Required: PCM WAV, MP3, AAC/M4A, Vorbis OGG or raw `.pcm`                     |
-| `model`                     | Required: `zipformer-zh`                                                      |
-| `language`                  | Optional: `zh`                                                                |
-| `languages[]`               | Optional language-hint array containing only `zh`; use one language field     |
-| `keywords[]`                | Vocabulary array, at most 32 phrases / 256 characters, 1–32 per phrase        |
-| `chunking_strategy`         | Optional `auto`, `null`, or `server_vad` configuration                        |
-| `response_format`           | `json` (default), `text`, `verbose_json`, `srt`, `vtt`                        |
-| `temperature`               | Optional: `0`                                                                 |
-| `punctuation`               | `true` or `false` (default): rule-based punctuation                           |
-| `vad`                       | `true` or `false` (default): energy endpointing                               |
-| `hotwords`                  | JSON array, at most 32 strings of 1–32 characters, total 256 characters       |
-| `hotword_score`             | 0–3, default 1.5; contextual logit bias, not a correction guarantee           |
-| `prompt`                    | At most 256 characters of vocabulary context; split on spaces and punctuation |
-| `stream`                    | `true` or `false` (default); SSE requires `json` or `verbose_json`            |
-| `stream_format`             | Project extension: `openai` (default) or `legacy`; requires `stream=true`     |
-| `timestamp_granularities[]` | Distinct `word` and/or `segment`; requires `verbose_json`                     |
+| Field                       | Values                                                                                    |
+| --------------------------- | ----------------------------------------------------------------------------------------- |
+| `file`                      | Required: PCM WAV, FLAC, MP3, AAC/M4A, OGG/Vorbis or Opus, WebM/Opus, raw `.pcm` or G.711 |
+| `model`                     | Required: `zipformer-zh`                                                                  |
+| `language`                  | Optional: `zh`                                                                            |
+| `languages[]`               | Optional language-hint array containing only `zh`; use one language field                 |
+| `keywords[]`                | Vocabulary array, at most 32 phrases / 256 characters, 1–32 per phrase                    |
+| `chunking_strategy`         | Optional `auto`, `null`, or `server_vad` configuration                                    |
+| `response_format`           | `json` (default), `text`, `verbose_json`, `srt`, `vtt`                                    |
+| `include[]`                 | Optional: `logprobs`; requires `response_format=json`                                     |
+| `temperature`               | Optional: `0` or `null`                                                                   |
+| `punctuation`               | `true` or `false` (default): rule-based punctuation                                       |
+| `vad`                       | `true` or `false` (default): energy endpointing                                           |
+| `hotwords`                  | JSON array, at most 32 strings of 1–32 characters, total 256 characters                   |
+| `hotword_score`             | 0–3, default 1.5; contextual logit bias, not a correction guarantee                       |
+| `prompt`                    | At most 256 characters of vocabulary context; split on spaces and punctuation             |
+| `stream`                    | `true` or `false` (default); SSE requires `json` or `verbose_json`                        |
+| `stream_format`             | Project extension: `openai` (default) or `legacy`; requires `stream=true`                 |
+| `timestamp_granularities[]` | Distinct `word` and/or `segment`; requires `verbose_json`                                 |
 
-Unknown fields and repeated scalar fields are rejected. The timestamp array accepts one field per distinct value. Input decoding supports 8–96 kHz, one or two channels, and PCM WAV; stereo is averaged before resampling. Raw `.pcm` is always 16 kHz mono little-endian PCM16. File size is bounded to 2 MiB + 16 KiB including multipart overhead; decoded audio may not exceed 60 seconds. Upload reading has a 10-second deadline.
+Unknown fields and repeated scalar fields are rejected. Array parameters also accept a single JSON-encoded array under the unbracketed field name; mixing the two representations is rejected. `stream=null` uses the default `false`, and `temperature=0.0` is equivalent to `0`. Raw `.mulaw`/`.ulaw` and `.alaw` files are mono 8 kHz G.711. The timestamp array accepts one field per distinct value. Input decoding supports 8–96 kHz, one or two channels, and PCM WAV; stereo is averaged before resampling. Raw `.pcm` is always 16 kHz mono little-endian PCM16. File size is bounded to 2 MiB + 16 KiB including multipart overhead; decoded audio may not exceed 60 seconds. Upload reading has a 10-second deadline.
 
 The standard `keywords` array uses the same bounded contextual bias as `hotwords`. Supply one vocabulary field. `languages=["zh"]` and `language="zh"` are alternative language hints. Conflicting fields return 400 with the relevant `error.param`. Multipart parameters other than `file` must be text parts. The SDK serializes array values as repeated `keywords[]` / `languages[]` fields.
 
@@ -57,9 +58,9 @@ with open("audio.wav", "rb") as audio:
     )
 ```
 
-JSON returns `{"text":"识别出的中文"}`. Verbose JSON additionally reports `language`, `duration`, `segments`, `timestamp_kind: "token_emission"` and `punctuation_mode`. Each segment contains `id`, `start`, `end`, `text` and `words`; each word contains its model token text and approximate `start`/`end` times in seconds. These are emission times, not forced alignments or necessarily linguistic words.
+JSON returns `text` and `usage: {"type":"duration","seconds":N}`, where `N` is the input duration rounded up to whole seconds. Verbose JSON additionally reports `language`, `duration`, `segments`, `timestamp_kind: "token_emission"` and `punctuation_mode`. Each segment contains `id`, `start`, `end`, `text` and `words`; each word contains its model token text and approximate `start`/`end` times in seconds. These are emission times, not forced alignments or necessarily linguistic words.
 
-Verbose JSON also includes `task: "transcribe"`. With no timestamp selection, the existing segment structure remains the default. Selecting `word` adds top-level `words`; selecting only `word` omits `segments`. Selecting both returns both structures. Repeat the bracketed form field once per value. Segment fields report the available emission estimates; this transducer does not supply Whisper-specific log probabilities or no-speech probabilities.
+Verbose JSON also includes `task: "transcribe"`. With no timestamp selection, the existing segment structure remains the default. Selecting `word` adds top-level `words`; selecting only `word` omits `segments`. Selecting both returns both structures. Repeat the bracketed form field once per value. Segment fields report the available emission estimates; segments also include this model's `tokens`, a 10 ms `seek` offset, `temperature:0`, a real conditional `avg_logprob`, and UTF-8/zlib `compression_ratio`. `no_speech_prob` is omitted because the transducer has no calibrated silence classifier.
 
 SRT and VTT group token emissions into bounded cues. Empty speech returns an empty transcript/cue list. Rule punctuation is opt-in and adds no learned punctuation model.
 
@@ -122,7 +123,7 @@ Field and event references were checked against the [official transcription API]
 
 ## Realtime endpoints
 
-`GET /v1/realtime?intent=transcription` implements the GA OpenAI transcription WebSocket protocol. It accepts Base64 mono PCM16 at 24 kHz and emits `session.created`, `session.updated`, input-buffer and per-item transcription events. Send `session.update` with `session.type=transcription`, `input_audio_buffer.append` for audio, and `input_audio_buffer.commit` for manual completion. A completed turn leaves the connection open for the next turn.
+`GET /v1/realtime?intent=transcription` implements the GA OpenAI transcription WebSocket protocol. It accepts Base64 mono PCM16 at 24 kHz or G.711 μ-law/A-law at 8 kHz and emits `session.created`, `session.updated`, input-buffer and per-item transcription events. Send `session.update` with `session.type=transcription`, `input_audio_buffer.append` for audio, and `input_audio_buffer.commit` for manual completion. A completed turn leaves the connection open for the next turn.
 
 `POST /v1/realtime/client_secrets` accepts JSON `session` and optional `expires_after` settings and returns `value`, `expires_at` and the configured session. Expiration defaults to 600 seconds and accepts 10–7200 seconds with `anchor=created_at`. Use the returned value as a Bearer token for standard realtime. It can open multiple connections until expiration. SQLite stores its SHA256 digest and validated configuration; expiration does not terminate an already-open connection. At most eight unexpired secrets are retained. Issuance and each connection reserve application budget.
 
@@ -149,3 +150,13 @@ Every HTTP response and WebSocket upgrade includes a server-generated `X-Request
 `CORS_ORIGINS` is an exact, comma-separated origin allowlist, disabled by default. Allowed origins receive preflight support for `Authorization` and `Content-Type`. CORS does not replace Bearer or ticket authentication.
 
 `GET /health` returns model, experimental status, file limit and realtime limit without loading the model. It proves liveness, not inference readiness.
+
+## Scores and capability discovery
+
+`include=["logprobs"]` enables token `token`, UTF-8 `bytes` and `logprob` entries in file JSON and SSE delta/done events. Concatenating delta score arrays reproduces the final array. Generated rule punctuation has no model token or score. No scores are computed on the default JSON path.
+
+Scores are log-softmax values from the original joiner distribution, including blank, conditional on the greedy acoustic alignment. Hotword bias affects token selection but is excluded from the reported score. These values are not RNN-T alignment-marginalized transcript likelihoods, calibrated confidence, or Whisper probabilities. Verbose JSON advertises `logprob_kind="greedy_alignment_conditional"`; model discovery advertises the same semantic boundary.
+
+Model objects include a service-specific `capabilities` object listing real file/realtime formats, Chinese-only language support and unavailable model functions. Official model IDs are not aliases for Zipformer. Translation routes, diarization formats, known-speaker fields, nonzero temperature and semantic VAD return `400 unsupported_model_capability` with the relevant parameter. Unknown model IDs remain errors. No null or fabricated silence probabilities or speaker labels are returned.
+
+Opus is decoded by pinned pure-Rust `opus-rs` with mono/stereo mapping family 0. OGG pages require valid CRCs, sequencing and EOS; chained/multiplexed streams are rejected. WebM supports finite or unknown Segment/Cluster sizes, demuxed packets and signed DiscardPadding. Both apply Opus pre-skip and output gain. This is file upload support; the realtime endpoint accepts PCM/G.711, not container fragments.

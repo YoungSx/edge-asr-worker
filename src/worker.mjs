@@ -4,9 +4,10 @@ import { decodeAudio } from './codecs.mjs';
 import { ApiError, errorResponse } from './errors.mjs';
 import { getEngine, transcribe, StreamingTranscriber } from './engine.mjs';
 import { quotaSchema, consumeQuota } from './quota.mjs';
-import { formatTranscript } from './text.mjs';
+import { formatTranscript, enrichTranscript } from './text.mjs';
 import { eventStream, openAiTranscriptEvents } from './stream.mjs';
 import { openRealtime } from './realtime.mjs';
+import { model, unsupportedCapability } from './capabilities.mjs';
 import {
   openOpenAiRealtime,
   secretSchema,
@@ -147,6 +148,7 @@ export class AsrEngine extends DurableObject {
         });
       }
       const result = await transcribe(engine, samples, request.signal, options);
+      if (options.format === 'verbose_json') await enrichTranscript(result);
       const formatted = formatTranscript(result, options.format, options.timestampGranularities);
       return new Response(formatted.body, {
         headers: {
@@ -164,13 +166,6 @@ export class AsrEngine extends DurableObject {
     }
   }
 }
-const model = {
-  id: 'zipformer-zh',
-  object: 'model',
-  created: Date.UTC(2023, 1, 23) / 1000,
-  owned_by: 'edge-asr-worker',
-};
-
 async function route(request, env) {
   const url = new URL(request.url);
   if (url.pathname === '/health' && request.method === 'GET')
@@ -206,6 +201,8 @@ async function route(request, env) {
     !modelRoute &&
     ![
       '/v1/audio/transcriptions',
+      '/v1/audio/translations',
+      '/v1/realtime/translations',
       '/v1/audio/realtime',
       '/v1/audio/realtime/sessions',
       '/v1/realtime',
@@ -219,6 +216,10 @@ async function route(request, env) {
     return errorResponse(new ApiError(405, 'Method not allowed.', 'method_not_allowed'), {
       Allow: method,
     });
+  if (['/v1/audio/translations', '/v1/realtime/translations'].includes(url.pathname))
+    return errorResponse(
+      unsupportedCapability('Translation is unavailable for zipformer-zh.', 'model'),
+    );
   if (
     url.pathname === '/v1/realtime'
       ? [...url.searchParams.keys()].some((key) => key !== 'intent') ||

@@ -1,0 +1,1080 @@
+{
+  "checkedUtc": "2026-12-22T09:26:20.987403+00:00",
+  "scope": "Bounded OpenAI Chinese transcription delivery; local full-model SDK checks and phased Cloudflare acceptance. Conditional model extensions remain unadvertised.",
+  "offlineTests": 55,
+  "rustMetadataTests": 2,
+  "localCompatibility": {
+    "checkedUtc": "2026-12-22T09:22:07.662Z",
+    "resourceCheck": false,
+    "scope": "Local workerd, official SDK and actual WebSocket inference",
+    "records": [
+      {
+        "id": "conditional-logprobs-usage-segments",
+        "tokens": 26,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        },
+        "unchangedText": true
+      },
+      {
+        "id": "sse-logprobs",
+        "extra": {},
+        "events": 14,
+        "tokens": 26
+      },
+      {
+        "id": "sse-logprobs",
+        "extra": {
+          "punctuation": true
+        },
+        "events": 2,
+        "tokens": 26
+      },
+      {
+        "id": "sse-logprobs",
+        "extra": {
+          "chunking_strategy": "auto"
+        },
+        "events": 13,
+        "tokens": 26
+      },
+      {
+        "id": "capability-errors",
+        "cases": 7,
+        "structured": true
+      },
+      {
+        "id": "file-flac",
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 0,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "file-opus",
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 0,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "file-webm",
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 0,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "file-mulaw",
+        "text": "对我做了介绍那么我想说的大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 1,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "file-alaw",
+        "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 1,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "realtime-audio/pcmu",
+        "noise": null,
+        "text": "对我做了介绍那么我想说的大家如果对我的研究感兴趣呢",
+        "tokens": 25,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "realtime-audio/pcma",
+        "noise": null,
+        "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+        "tokens": 27,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "realtime-audio/pcm",
+        "noise": {
+          "type": "near_field",
+          "strength": 0.5
+        },
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "tokens": 26,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "realtime-audio/pcm",
+        "noise": {
+          "type": "far_field",
+          "strength": 1
+        },
+        "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+        "tokens": 27,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      }
+    ],
+    "localMemory": {
+      "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+      "samples": 1066,
+      "peak": {
+        "allocated": 26915144,
+        "usedSize": 7673280,
+        "totalSize": 14913536,
+        "embedderHeapUsedSize": 516768,
+        "backingStorageSize": 11484840
+      },
+      "sharedWasmBytes": 75890688,
+      "compiledBytes": 13074859,
+      "accountedMemoryBytes": 115880691,
+      "limitations": [
+        "Shared WASM is omitted by backingStorageSize and added separately.",
+        "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+        "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+      ]
+    }
+  },
+  "localFeatures": [
+    {
+      "id": "cors-auth",
+      "preflight": 204,
+      "denied": 403,
+      "unauthorized": 401
+    },
+    {
+      "id": "openai-request-fields",
+      "languageHint": "zh",
+      "keywordBias": true,
+      "clientRequestIdValidation": true,
+      "structuredErrors": 5
+    },
+    {
+      "id": "openai-sdk",
+      "model": "zipformer-zh",
+      "timestampWords": 26,
+      "streamEvents": 14,
+      "cancellationRecovery": true,
+      "cancellationRecoveryMs": 1822.171778
+    },
+    {
+      "id": "verbose_json",
+      "status": 200
+    },
+    {
+      "id": "srt",
+      "status": 200
+    },
+    {
+      "id": "vtt",
+      "status": 200
+    },
+    {
+      "id": "punctuation",
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢。"
+    },
+    {
+      "id": "mp3",
+      "status": 200,
+      "codecBytes": 3407872,
+      "rmse": 6.0522893738890215e-05,
+      "nativeCharacterDistance": 1,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+    },
+    {
+      "id": "m4a",
+      "status": 200,
+      "codecBytes": 3473408,
+      "rmse": 0.00013631937491178535,
+      "nativeCharacterDistance": 0,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+    },
+    {
+      "id": "ogg",
+      "status": 200,
+      "codecBytes": 3735552,
+      "rmse": 0.0001515040575114714,
+      "nativeCharacterDistance": 1,
+      "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢"
+    },
+    {
+      "id": "opus",
+      "status": 200,
+      "codecBytes": 3473408,
+      "rmse": 0.00016513418136454577,
+      "nativeCharacterDistance": 0,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+    },
+    {
+      "id": "webm",
+      "status": 200,
+      "codecBytes": 3407872,
+      "rmse": 0.00016513418136454577,
+      "nativeCharacterDistance": 0,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+    },
+    {
+      "id": "flac",
+      "status": 200,
+      "codecBytes": 3473408,
+      "rmse": 0.00014097111643547472,
+      "nativeCharacterDistance": 0,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+    },
+    {
+      "id": "wav",
+      "status": 200,
+      "codecBytes": 5242880,
+      "rmse": 0.00015123227970551613,
+      "nativeCharacterDistance": 0,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+    },
+    {
+      "id": "sse",
+      "reads": 16
+    },
+    {
+      "id": "sse-cancel-recovery",
+      "passed": true
+    },
+    {
+      "id": "long-vad",
+      "duration": 32,
+      "segments": 2,
+      "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是如果对我的研究感兴趣呢对我做了介绍说的是呢如果对我做了介绍啊我想说的是呢大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是呢如果对我的研究感兴趣呢对我做了介绍那么我想说的大家如果对我"
+    },
+    {
+      "id": "openai-configured-vad",
+      "duration": 32,
+      "segments": 1,
+      "legacyDefaultSegments": 2
+    },
+    {
+      "id": "openai-auto-chunking-sse",
+      "events": 13,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+      "referenceCharacterEdits": 0
+    },
+    {
+      "id": "openai-sse-punctuation",
+      "events": 3,
+      "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是如果对我的研究感兴趣呢对我做了介绍说的是呢如果。对我做了介绍啊我想说的是呢大家如果对我的研究感兴趣呢对我做了介绍那么我想说的是呢如果对我的研究感兴趣呢对我做了介绍那么我想说的大家如果对我。"
+    },
+    {
+      "id": "vad-silence",
+      "text": ""
+    },
+    {
+      "id": "hotword",
+      "text": "重点呢想谈三个问题首先呢就是这一轮全球金融动荡的表现"
+    },
+    {
+      "id": "openai-keywords",
+      "matchesLegacyBias": true,
+      "text": "重点呢想谈三个问题首先呢就是这一轮全球金融动荡的表现"
+    },
+    {
+      "id": "websocket",
+      "events": 45,
+      "partialBeforeEnd": true,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+    }
+  ],
+  "localCodecs": {
+    "checkedUtc": "2026-12-22T09:21:29.154Z",
+    "reference": "FFmpeg with libopus, independent PCM and all G.711 codewords",
+    "records": [
+      {
+        "id": "mulaw-all-codewords",
+        "exact": true
+      },
+      {
+        "id": "mulaw-resampled-speech",
+        "samples": 89784,
+        "rmse": 0.00023406197274586263
+      },
+      {
+        "id": "alaw-all-codewords",
+        "exact": true
+      },
+      {
+        "id": "alaw-resampled-speech",
+        "samples": 89784,
+        "rmse": 0.000234101441504057
+      },
+      {
+        "id": "opus-1ch-2.5ms",
+        "samples": 89784,
+        "rmse": 0.00024224437740362917,
+        "codecBytes": 3604480
+      },
+      {
+        "id": "opus-1ch-20ms",
+        "samples": 89784,
+        "rmse": 0.0001632407351226643,
+        "codecBytes": 3604480
+      },
+      {
+        "id": "opus-1ch-60ms",
+        "samples": 89784,
+        "rmse": 0.00016531809616203864,
+        "codecBytes": 3538944
+      },
+      {
+        "id": "opus-2ch-2.5ms",
+        "samples": 89784,
+        "rmse": 0.0001635373884635324,
+        "codecBytes": 3538944
+      },
+      {
+        "id": "opus-2ch-20ms",
+        "samples": 89784,
+        "rmse": 0.00012561444125810736,
+        "codecBytes": 3538944
+      },
+      {
+        "id": "opus-2ch-60ms",
+        "samples": 89784,
+        "rmse": 0.00012470079840300774,
+        "codecBytes": 3670016
+      },
+      {
+        "id": "webm-1ch-2.5ms",
+        "samples": 89784,
+        "rmse": 0.00024224437740362917,
+        "codecBytes": 3538944
+      },
+      {
+        "id": "webm-1ch-20ms",
+        "samples": 89784,
+        "rmse": 0.0001632407351226643,
+        "codecBytes": 3538944
+      },
+      {
+        "id": "webm-1ch-60ms",
+        "samples": 89784,
+        "rmse": 0.00016531809616203864,
+        "codecBytes": 3473408
+      },
+      {
+        "id": "webm-2ch-2.5ms",
+        "samples": 89784,
+        "rmse": 0.0001635373884635324,
+        "codecBytes": 3473408
+      },
+      {
+        "id": "webm-2ch-20ms",
+        "samples": 89784,
+        "rmse": 0.00012561444125810736,
+        "codecBytes": 3538944
+      },
+      {
+        "id": "webm-2ch-60ms",
+        "samples": 89784,
+        "rmse": 0.00012470079840300774,
+        "codecBytes": 3473408
+      },
+      {
+        "id": "webm-unknown-segment-size",
+        "samples": 89784,
+        "rmse": 0.00024342790743840315
+      },
+      {
+        "id": "opus-60seconds",
+        "samples": 960000,
+        "codecBytes": 11010048
+      },
+      {
+        "id": "webm-60seconds",
+        "samples": 960000,
+        "codecBytes": 10944512
+      }
+    ]
+  },
+  "localRealtimeSdk": {
+    "checkedUtc": "2026-12-22T09:03:04.771Z",
+    "sdk": "7.80.0",
+    "records": [
+      {
+        "id": "24khz-resampling",
+        "samples": 89784,
+        "ffmpegRmse": 9.957853429674635e-05
+      },
+      {
+        "id": "session-validation-recovery",
+        "resamplerTailRejected": true,
+        "vocabularyParam": "keywords",
+        "settingsPreserved": true
+      },
+      {
+        "id": "official-sdk-realtime",
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "deltas": 13,
+        "firstDeltaMs": 674.1613499999999,
+        "uploadEndedMs": 5610.706913,
+        "busyStatus": 429
+      },
+      {
+        "id": "clear-and-second-turn",
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "audioSeconds": 5.611009313,
+        "orderedItems": true
+      },
+      {
+        "id": "server-vad",
+        "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 1
+      },
+      {
+        "id": "vad-silence-commit",
+        "text": "",
+        "usageSeconds": 1
+      },
+      {
+        "id": "reusable-client-secret",
+        "connections": 2,
+        "configuredSession": true
+      },
+      {
+        "id": "default-sse-and-http-recovery",
+        "streamEvents": 14,
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+      }
+    ]
+  },
+  "localStability": [
+    {
+      "id": "sixty-second-boundary",
+      "passed": true
+    },
+    {
+      "id": "repeat-and-memory",
+      "calls": 12,
+      "wasmReadings": [
+        75890688,
+        75890688,
+        75890688,
+        75890688,
+        75890688,
+        75890688,
+        75890688,
+        75890688,
+        75890688,
+        75890688,
+        75890688,
+        75890688
+      ],
+      "snapshots": [
+        {
+          "usedSize": 5726128,
+          "totalSize": 13864960,
+          "embedderHeapUsedSize": 318072,
+          "backingStorageSize": 8101492
+        },
+        {
+          "usedSize": 5421024,
+          "totalSize": 13602816,
+          "embedderHeapUsedSize": 115408,
+          "backingStorageSize": 5906530
+        },
+        {
+          "usedSize": 4082116,
+          "totalSize": 13602816,
+          "embedderHeapUsedSize": 115408,
+          "backingStorageSize": 5390246
+        }
+      ],
+      "memory": {
+        "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+        "samples": 46,
+        "peak": {
+          "allocated": 26331848,
+          "usedSize": 6355768,
+          "totalSize": 13602816,
+          "embedderHeapUsedSize": 259024,
+          "backingStorageSize": 12470008
+        },
+        "sharedWasmBytes": 75890688,
+        "compiledBytes": 13074856,
+        "accountedMemoryBytes": 115297392,
+        "limitations": [
+          "Shared WASM is omitted by backingStorageSize and added separately.",
+          "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+          "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+        ]
+      }
+    },
+    {
+      "id": "concurrent-reject-cancel-recovery",
+      "passed": true
+    },
+    {
+      "id": "single-use-ticket",
+      "passed": true
+    }
+  ],
+  "legacyEndurance": {
+    "checkedUtc": "2026-12-22T08:56:53.740Z",
+    "audioSeconds": 600,
+    "wallSeconds": 68.832227914,
+    "segments": 91,
+    "completeUtterances": 90,
+    "maxReferenceCharacterEdits": 1,
+    "partialEvents": 478,
+    "wasmBytes": 75890688,
+    "orderedTimeline": true,
+    "recoveryStatus": 200,
+    "scope": "Actual workerd WebSocket and model inference; audio sent faster than realtime. The 600-second wall timer is separately tested with the protocol clock."
+  },
+  "cloudFullProtocolBeforeFinalResourceChanges": {
+    "checkedUtc": "2026-12-22T09:02:45.027Z",
+    "scope": "Cloudflare deployed Worker, official SDK and actual WebSocket inference",
+    "records": [
+      {
+        "id": "conditional-logprobs-usage-segments",
+        "tokens": 26,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        },
+        "unchangedText": true
+      },
+      {
+        "id": "sse-logprobs",
+        "extra": {},
+        "events": 14,
+        "tokens": 26
+      },
+      {
+        "id": "sse-logprobs",
+        "extra": {
+          "punctuation": true
+        },
+        "events": 2,
+        "tokens": 26
+      },
+      {
+        "id": "sse-logprobs",
+        "extra": {
+          "chunking_strategy": "auto"
+        },
+        "events": 13,
+        "tokens": 26
+      },
+      {
+        "id": "capability-errors",
+        "cases": 7,
+        "structured": true
+      },
+      {
+        "id": "file-flac",
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 0,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "file-opus",
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 0,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "file-webm",
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 0,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "file-mulaw",
+        "text": "对我做了介绍那么我想说的大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 1,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "file-alaw",
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 0,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "realtime-audio/pcmu",
+        "noise": null,
+        "text": "对我做了介绍那么我想说的大家如果对我的研究感兴趣呢",
+        "tokens": 25,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "realtime-audio/pcma",
+        "noise": null,
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "tokens": 26,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "realtime-audio/pcm",
+        "noise": {
+          "type": "near_field",
+          "strength": 0.5
+        },
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "tokens": 26,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "realtime-audio/pcm",
+        "noise": {
+          "type": "far_field",
+          "strength": 1
+        },
+        "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+        "tokens": 27,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      }
+    ]
+  },
+  "cloudAfterCodecHeapRelease": {
+    "checkedUtc": "2026-12-22T09:12:18.760Z",
+    "resourceCheck": true,
+    "scope": "Cloudflare deployed Worker, official SDK and actual WebSocket inference",
+    "records": [
+      {
+        "id": "conditional-logprobs-usage-segments",
+        "tokens": 26,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        },
+        "unchangedText": true
+      },
+      {
+        "id": "file-flac",
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 0,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "file-opus",
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 0,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "file-webm",
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 0,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "file-mulaw",
+        "text": "对我做了介绍那么我想说的大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 1,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "file-alaw",
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "referenceCharacterEdits": 0,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "realtime-audio/pcmu",
+        "noise": null,
+        "text": "对我做了介绍那么我想说的大家如果对我的研究感兴趣呢",
+        "tokens": 25,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "realtime-audio/pcma",
+        "noise": null,
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "tokens": 26,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "realtime-audio/pcm",
+        "noise": {
+          "type": "near_field",
+          "strength": 0.5
+        },
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "tokens": 26,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "realtime-audio/pcm",
+        "noise": {
+          "type": "far_field",
+          "strength": 1
+        },
+        "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+        "tokens": 27,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      }
+    ]
+  },
+  "cloudFinalG711": {
+    "checkedUtc": "2026-12-22T09:23:42.120Z",
+    "scope": "Final deployed revision after G.711 reconstruction-cutoff correction; 2 file requests and 2 paced WebSocket sessions; no quota counters reset",
+    "records": [
+      {
+        "id": "file-mulaw",
+        "text": "对我做了介绍那么我想说的大家如果对我的研究感兴趣呢",
+        "tokens": 25,
+        "attempt": 163
+      },
+      {
+        "id": "realtime-audio/pcmu",
+        "text": "对我做了介绍那么我想说的大家如果对我的研究感兴趣呢",
+        "tokens": 25,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      },
+      {
+        "id": "file-alaw",
+        "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+        "tokens": 27,
+        "attempt": 165
+      },
+      {
+        "id": "realtime-audio/pcma",
+        "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+        "tokens": 27,
+        "usage": {
+          "type": "duration",
+          "seconds": 6
+        }
+      }
+    ]
+  },
+  "cloudLegacyFeatures": {
+    "checkedUtc": "2026-12-22T08:29:04.533Z",
+    "plan": {
+      "name": "Workers Free",
+      "source": "user_confirmation",
+      "confirmedUtcDate": "2026-12-21"
+    },
+    "records": [
+      {
+        "id": "verbose_json",
+        "status": 200
+      },
+      {
+        "id": "srt",
+        "status": 200
+      },
+      {
+        "id": "vtt",
+        "status": 200
+      },
+      {
+        "id": "mp3",
+        "status": 200,
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "codecBytes": 3473408
+      },
+      {
+        "id": "m4a",
+        "status": 200,
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "codecBytes": 3473408
+      },
+      {
+        "id": "ogg",
+        "status": 200,
+        "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+        "codecBytes": 3473408
+      },
+      {
+        "id": "wav",
+        "status": 200,
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+        "codecBytes": 5111808
+      },
+      {
+        "id": "hotword-punctuation",
+        "text": "重点呢想谈三个问题，首先呢就是这一轮全球金融动荡的表现。"
+      },
+      {
+        "id": "sse",
+        "partials": 13,
+        "firstPartialMs": 349.43040199999996,
+        "doneMs": 1316.1543889999994,
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+      },
+      {
+        "id": "sse-cancel-recovery",
+        "recoveryStatus": 200,
+        "recoveryMs": 3001.8175469999987
+      },
+      {
+        "id": "single-use-ticket",
+        "replayStatus": 401
+      },
+      {
+        "id": "paced-websocket",
+        "audioSeconds": 5.6115,
+        "firstPartialMs": 693.3941339999983,
+        "uploadEndedMs": 5626.392538,
+        "doneMs": 5705.382441999998,
+        "partials": 13,
+        "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+      },
+      {
+        "id": "concurrent-cancel-recovery",
+        "busyStatus": 429,
+        "recoveryStatus": 200
+      },
+      {
+        "id": "long-vad",
+        "duration": 32,
+        "segments": 2
+      },
+      {
+        "id": "repeated",
+        "requests": 5,
+        "passed": true
+      }
+    ]
+  },
+  "cloudHttpCases": [
+    {
+      "id": "health",
+      "status": 200
+    },
+    {
+      "id": "unauthorized",
+      "status": 401
+    },
+    {
+      "id": "private-assets",
+      "status": 404
+    },
+    {
+      "id": "speech-0",
+      "status": 200
+    },
+    {
+      "id": "speech-1",
+      "status": 200
+    },
+    {
+      "id": "speech-speech-15",
+      "status": 200
+    },
+    {
+      "id": "silence-15s",
+      "status": 200
+    },
+    {
+      "id": "repeat-text",
+      "status": 200
+    },
+    {
+      "id": "raw-pcm",
+      "status": 200
+    },
+    {
+      "id": "audio-too-long",
+      "status": 400
+    },
+    {
+      "id": "invalid-wav",
+      "status": 400
+    },
+    {
+      "id": "oversize-stream",
+      "status": 413
+    },
+    {
+      "id": "invalid-model",
+      "status": 400
+    }
+  ],
+  "resourceEvidence": "compatibility-cloud-resources.json",
+  "modelEvidence": "model-feasibility.json",
+  "build": {
+    "codecBytes": 1049026,
+    "jsBytes": 120292,
+    "wasmBytes": 11905541,
+    "gzip9Bytes": 3617304,
+    "uncompressedBundleBytes": 13074859,
+    "freeBundleLimitBytes": 67108864,
+    "wasmMemoryCapBytes": 100663296,
+    "codecMemoryCapBytes": 16777216
+  },
+  "sourceHashes": {
+    "codecs/Cargo.lock": "7a1e479e20fa3bbe16dc9f0d4103cc4a9f1b36ec15d7b868301372b70a20b417",
+    "codecs/Cargo.toml": "44ee70e482e79f17c867738441185a851ccf4fdaad5d5ba3110e059ce279f69c",
+    "codecs/src/lib.rs": "ede5e8576aaa27ee05faf68d44feeaa51a470df899e85d7fee632803137e6847",
+    "codecs/src/ogg.rs": "a3ae238cf3be3123647def7a33fb54416ac1fa1f0d9f2d13800db502559a2e50",
+    "codecs/src/webm.rs": "d2822af3660b4ac70cec4515bd397c6b17b1d91038b3a6b3452a47144f824597",
+    "config/benchmark.json": "64adb0d8603fd26829d99c2a1ed450521cfbab38dd911d3cadf48334a79045fc",
+    "config/model.json": "d0a6f7a9d8ff0460d12dc63b6fbd81ee90ebd68623056f28eaaf94c5e4bb8bfa",
+    "scripts/assess-models.mjs": "1c9d7cdc809a3d579ff8e9107b63aca268146c794679c093ed753aa8df88a5fe",
+    "scripts/build.mjs": "675a432875c5a3ab67788dea36023c2bfb202a8ea15ef6f9b608f4669a4629e1",
+    "scripts/check-cloud-resources.mjs": "c0ed4908fd12a5981963f982eeabf984983f69345ec872d6d924d19059248895",
+    "scripts/check-codecs.mjs": "d545cd46f63c14e0fda62d54964bf4a2e7f61f53deb431e7117db304735919f1",
+    "scripts/check-repository.mjs": "4665a62168948c6a3292b7f4e4e88fd60d677c407b0e93a9e7c06fc2d426f0b5",
+    "scripts/compare.mjs": "4a19ae92188aea3aa7cb2d22c0348407090917c6e5e254b2e91cee181f2ff5c9",
+    "scripts/generate-test-fixtures.py": "25b99c82015d04a08ec0d2f9c44c73042860e7747e3cc8eae7acbe227d519b51",
+    "scripts/local-worker.mjs": "0add1be9903e3498706a8c7f354f0ca9d61f679a42118bf7623b46cfff00ecbb",
+    "scripts/memory-profile.mjs": "6ae669be6fe91831e2178a6aab9ef6d26876ee911783d788e2d45b33878cc7de",
+    "scripts/model-probe-worker.mjs": "3b892a97549729235910dea4bdd2c2e3415a021b4b5036d6ff6edc4137a3d524",
+    "scripts/prepare-benchmark.mjs": "9872eceb669673f65e57d75b16aa59fa9b57fba3952e9d6e058dde94d107f1c3",
+    "scripts/prepare-benchmark.py": "0a3a451201c1b0ff6e68029641d4a5ddcafb2b25bb0ced971c57311fa264f50a",
+    "scripts/prepare-models.mjs": "b9dc685217ad6f50ebbc1de7f05077f36d44d2ebf9fb3cfb1f386262fba2a5da",
+    "scripts/reference.py": "83bd4ef615c34186b281fac59b544c3e817b302f9101d3f5d7797d3209ed7824",
+    "scripts/requirements.txt": "25f4de796c55f96c781e135140d4daf0ef12e2f731360aead6ee2524820f3f75",
+    "scripts/research-platform.py": "50834d33f62704f60fad7496c58bc606e700d28a9925b5e57ea3d1a8925b1817",
+    "scripts/run-benchmark.mjs": "5af3bc181bec4393312bc13a5008b85e82ce8340fa4b6bce509aa7d86ed48bc6",
+    "scripts/run-cloud-features.mjs": "faceed321d0505e79e51e12636f3a48cfe6656fa556183cb4815a2a50f9ffde6",
+    "scripts/run-cloud.mjs": "a99553003daa9dbcabc603bc9945d6032fb74c8642098179e21faea671d4827f",
+    "scripts/run-compatibility.mjs": "fe2caee394abcfbe3315c5e5f5ec0d1313eb6606abbb5b76544d09ef918d7efa",
+    "scripts/run-features.mjs": "d6acbdcd862a964b6a3ba923da9cf6521697b1101eb7fb1ed2798204be0fed7d",
+    "scripts/run-local.mjs": "6491b793d005d8522cf88f43195855d779ae0aa5f277a41840d1b2ac732d1b86",
+    "scripts/run-openai-realtime.mjs": "b287e96f241e1004276b5a1cb44780988fcc251273e10bb23f5e0f0fa63afba5",
+    "scripts/run-realtime-endurance.mjs": "839fff02d2c755ee162513d399594f57d931f2607bb989c54bae25320a86b34f",
+    "scripts/run-stability.mjs": "ae0ff368603d27660a76ad8558733058ec49a843295dcad06b7b79d2862a57a0",
+    "scripts/speech-fixtures.mjs": "a15f0681d6d93d9858aa4c5d6ddf290210152b5e26768fca848e12360aab75d5",
+    "scripts/summarize.mjs": "f76a2eb166b52968cdb8ba0081dd177a284a06d22e2cf2ab9ad9a04786c2a717",
+    "src/audio.mjs": "1c0d2897e7ae8fbafc220a8c9afc7049f9c98d3b7e8ccfd3c73bcf84e9aa2f1a",
+    "src/capabilities.mjs": "4da432ac3728c81fdf34627785be89695d57134ff8990e87eb9913bf8bb5502e",
+    "src/codec-adapter.mjs": "87d34e8f79e6cb5b7502b5a79c907b2627b9016a98de107bf8f5e3eb04341dd8",
+    "src/codecs.mjs": "70855fa15d1244eeab663423a88ef7ab7bb17166cb0627465aafda3430ee1e65",
+    "src/engine.mjs": "70b600acc9fb20f7ac61cfd61caaae375084399653df09b1d6e652c20f6a54b1",
+    "src/errors.mjs": "ab77eb41e37f55579ea977c0fbbf660392814369102e0277b2637bba6e10c2fe",
+    "src/fbank.mjs": "7a57d7d08773f74180914d6a08f719cb0beec1ea774e6d0902e12d987fff0c4d",
+    "src/g711.mjs": "8e655a442a4a111439e758f93e4ca801485c790ff0bbbad60bb6f825b810cfb6",
+    "src/model-assets.mjs": "0db48b29577bdaa2f8f20a2ca349ea063312a25f71223832b5690b6e4023bc97",
+    "src/noise-reduction.mjs": "d07937111ed6cee6b9b8dcbac21afa0ca589ad731cf21cbd3536e70189089cbe",
+    "src/openai-realtime.mjs": "5497d5d7431cf6f36208fa2f0ca28c627f1c551cf7b79c6b3a5a3664b1059c40",
+    "src/probability.mjs": "3678d2134088cdd2b66d5d473d23b05e9156deb0bb19f3e589c41904aaa4e158",
+    "src/quota.mjs": "ae354d2726289978426abfe1ccc5d035ae7920ed13dafd502f972b6f0c7cfc82",
+    "src/realtime.mjs": "a682eafbed99697ea15ff4266f5da09f7522c48bfaa66ac37c6882970a846403",
+    "src/resampler.mjs": "c458d9dbd1c189b6751c39f091ae47dafe7aae0c637940b9805da5acf2be18c2",
+    "src/runtime.mjs": "50f5802a63309cdcb5980395688ed0225e3bc02a2fc54ee666c633bab32c8a86",
+    "src/stream.mjs": "e0e9428c9d53f9c798f43b10739c85c63fd4cd454ad6d884efd7d0cce71e161b",
+    "src/text.mjs": "d2682b0249a24eaaeea339b18a5d3a3753d4ac8345dfb8d0d7ef782eadb3e041",
+    "src/vad.mjs": "27f481d834c88e1f9b6a03907b3e9c4a473388c42f901255af929ef67a30aff9",
+    "src/worker.mjs": "c8257184d1b4d10665466d5c3a54eac0d00c6454f61e02a56a00c6256fa4c276"
+  },
+  "artifactHashes": {
+    "index.js": "0f6bb36e205ae76b600e4f897fba7cfd9a3aa4d4f7da53dea8ace4d8edb482f0",
+    "ort.wasm": "45eaee27761ad883742a8d4b8fce1538d60ce43b51adf1726fafccc59b8c1a15",
+    "codecs.wasm": "d152449c5ec346271352b494ccd7c0ac5e92ed050ffc439250d41be5527c7dfb"
+  },
+  "boundaries": [
+    "Token scores are conditional on greedy alignment and exclude hotword bias. No calibrated silence probability is fabricated.",
+    "SSE and unsupported-capability cloud cases ran before the final memory-lifetime and G.711 cutoff revisions; full local protocol checks cover the final revision, and changed cloud file/realtime paths were rerun.",
+    "Protocol tests do not certify accuracy on a broad speech corpus. The two fixed native speech references and previously documented CER baseline remain separate.",
+    "Candidate model loading/inference screening does not enable automatic language detection, multilingual ASR, speaker identification, diarization, translation or semantic VAD.",
+    "Daily counters were never reset. A bounded audit used 166 reservations / 10,000 reserved seconds; production defaults were restored and the resulting same-day quota exhaustion is intentional."
+  ],
+  "productionFinalState": {
+    "checkedUtc": "2026-12-22T09:26:20.914Z",
+    "limits": {
+      "dailyAttempts": 100,
+      "dailyReservedSeconds": 6000
+    },
+    "countersReset": false,
+    "nextUtcDay": "2026-12-23T00:00:00Z",
+    "records": [
+      {
+        "id": "health",
+        "status": 200
+      },
+      {
+        "id": "models",
+        "status": 200
+      },
+      {
+        "id": "unauthorized",
+        "status": 401
+      },
+      {
+        "id": "persisted-budget-exhaustion",
+        "status": 429,
+        "code": "rate_limit_exceeded",
+        "retryAfter": 52420
+      }
+    ]
+  },
+  "modelAdmission": "The auxiliary language identifier fails conservative retained-memory admission against the accepted broad-workload cloud peak. See model-feasibility.json; no broad-language or joint-cloud quality claim."
+}

@@ -21,6 +21,8 @@ npm run build
 npm run test:local
 npm run test:features
 npm run test:openai
+npm run test:codecs
+npm run test:compatibility
 npm run test:stability
 ```
 
@@ -87,17 +89,17 @@ node examples/realtime.mjs audio.wav
 | 项目       | 支持范围                                                                                             |
 | ---------- | ---------------------------------------------------------------------------------------------------- |
 | 模型与语言 | `zipformer-zh`，中文                                                                                 |
-| 文件输入   | PCM WAV、MP3、AAC/M4A、Vorbis OGG；自动单声道化及重采样                                              |
+| 文件输入   | PCM WAV、FLAC、MP3、AAC/M4A、Vorbis/Opus OGG、WebM/Opus、G.711；自动单声道化及重采样                 |
 | 采样范围   | 解码器支持 8–96 kHz，单声道或双声道；原始 `.pcm` 固定 16 kHz 小端 PCM16                              |
 | 文件上限   | 解码后最多 60 秒；完整 multipart body 最多 2 MiB + 16 KiB                                            |
-| 实时输入   | 标准接口为 Base64 24 kHz 单声道 PCM16，每次最多 48,000 解码字节；原接口为二进制 16 kHz / 32,000 字节 |
+| 实时输入   | 标准接口为 24 kHz PCM16（48,000 B）或 8 kHz G.711（8,000 B）Base64；原接口为二进制 16 kHz / 32,000 B |
 | 实时上限   | 最多 600 秒音频及 600 秒连接；空闲 20 秒结束                                                         |
 | 并发       | 每 isolate 一个活跃转写或实时会话，忙时返回 429                                                      |
 | 默认额度   | 每 UTC 日 100 次预算预留、6,000 秒；失败尝试也计数                                                   |
 | 流式预算   | 连接及每新增 60 秒音频或活跃时间预留一次；申请票据也计一次                                           |
 | WASM       | ORT 封顶 96 MiB，音频解码器封顶 16 MiB；共享 isolate 的总内存另有平台限制                            |
 
-不支持英语模型、翻译、说话人区分、Opus OGG、WebM、任意 `temperature` 或强制对齐。字幕时间戳是近似值。当前小模型在噪声、口音及专有名词上的质量需要按具体应用评估。
+不支持英语模型、翻译、说话人区分、非零 `temperature`、语义 VAD 或强制对齐。文件及实时支持真实条件 token logprobs，JSON 提供音频时长 usage；标准实时还支持 8 kHz G.711 和可选 DSP 降噪。字幕时间戳是近似值。当前小模型在噪声、口音及专有名词上的质量需要按具体应用评估。
 
 ## 验证与贡献
 
@@ -107,6 +109,8 @@ cargo fmt --manifest-path codecs/Cargo.toml
 npm run check
 npm test
 npm run test:openai
+npm run test:codecs
+npm run test:compatibility
 npm run prepare:benchmark
 npm run benchmark
 ```
@@ -114,3 +118,5 @@ npm run benchmark
 CI 不需要 Cloudflare 凭据，会构建并测试真实 workerd 推理、格式解码、流式协议和资源恢复。公开源码检查拒绝凭据、个人部署地址、模型、运行时二进制及生成产物。
 
 另见[架构](docs/architecture.md)、[贡献说明](CONTRIBUTING.md)和[第三方来源](THIRD_PARTY_NOTICES.md)。应用代码为 Apache-2.0；依赖和下载素材保留各自许可证。
+
+兼容能力、验收与模型评估的逐项结论见[闭环记录](docs/compatibility-closure.zh-CN.md)。未通过模型门槛的功能会返回明确错误；能力元数据通过 `/v1/models` 提供。

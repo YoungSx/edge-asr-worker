@@ -5,10 +5,12 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const root = process.cwd();
+const probe = process.argv.includes('--model-probe');
+const output = probe ? 'research/model-probe-build' : 'build';
 const ort = path.join(root, 'node_modules/onnxruntime-web');
 if (JSON.parse(await readFile(path.join(ort, 'package.json'), 'utf8')).version !== '1.23.2')
   throw new Error('Adapter requires onnxruntime-web@1.23.2');
-await mkdir('build', { recursive: true });
+await mkdir(output, { recursive: true });
 execFileSync(
   'cargo',
   [
@@ -31,12 +33,12 @@ execFileSync(
 );
 await copyFile(
   'research/codec-target/wasm32-unknown-unknown/release/edge_asr_codecs.wasm',
-  'build/codecs.wasm',
+  `${output}/codecs.wasm`,
 );
-await copyFile(path.join(ort, 'dist/ort-wasm-simd-threaded.wasm'), 'build/ort.wasm');
+await copyFile(path.join(ort, 'dist/ort-wasm-simd-threaded.wasm'), `${output}/ort.wasm`);
 await build({
-  entryPoints: ['src/worker.mjs'],
-  outfile: 'build/index.js',
+  entryPoints: [probe ? 'scripts/model-probe-worker.mjs' : 'src/worker.mjs'],
+  outfile: `${output}/index.js`,
   bundle: true,
   format: 'esm',
   platform: 'browser',
@@ -109,9 +111,9 @@ await build({
     },
   ],
 });
-const js = await readFile('build/index.js');
-const wasm = await readFile('build/ort.wasm');
-const codec = await readFile('build/codecs.wasm');
+const js = await readFile(`${output}/index.js`);
+const wasm = await readFile(`${output}/ort.wasm`);
+const codec = await readFile(`${output}/codecs.wasm`);
 const evidence = {
   codecBytes: codec.length,
   jsBytes: js.length,
@@ -125,5 +127,5 @@ const evidence = {
   wasmMemoryCapBytes: 96 * 1024 * 1024,
   codecMemoryCapBytes: 16 * 1024 * 1024,
 };
-await writeFile('build/build-info.json', JSON.stringify(evidence, null, 2) + '\n');
+await writeFile(`${output}/build-info.json`, JSON.stringify(evidence, null, 2) + '\n');
 console.log(JSON.stringify(evidence));
