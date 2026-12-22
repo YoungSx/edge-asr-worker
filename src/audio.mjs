@@ -4,9 +4,9 @@ import { parseOptions } from './text.mjs';
 export const MAX_AUDIO_SAMPLES = 60 * 16000;
 export const MAX_BODY_BYTES = 2 * 1024 * 1024 + 16384;
 
-export async function readBounded(request, timeoutMs = 10000) {
+export async function readBounded(request, timeoutMs = 10000, maxBytes = MAX_BODY_BYTES) {
   const length = request.headers.get('Content-Length');
-  if (length !== null && (!/^\d+$/.test(length) || Number(length) > MAX_BODY_BYTES))
+  if (length !== null && (!/^\d+$/.test(length) || Number(length) > maxBytes))
     throw new ApiError(413, 'Request is too large.', 'audio_too_large', 'file');
   if (!request.body) throw new ApiError(400, 'An audio file is required.', 'missing_file', 'file');
   const reader = request.body.getReader();
@@ -24,7 +24,7 @@ export async function readBounded(request, timeoutMs = 10000) {
       const { done, value } = await Promise.race([reader.read(), deadline]);
       if (done) break;
       size += value.length;
-      if (size > MAX_BODY_BYTES) {
+      if (size > maxBytes) {
         await reader.cancel();
         throw new ApiError(413, 'Request is too large.', 'audio_too_large', 'file');
       }
@@ -127,10 +127,12 @@ export async function parseTranscription(request, decodeAudio) {
     'punctuation',
     'vad',
     'stream',
+    'stream_format',
+    'timestamp_granularities[]',
   ]);
   const seen = new Set();
   for (const key of form.keys()) {
-    if (!allowed.has(key) || seen.has(key))
+    if (!allowed.has(key) || (seen.has(key) && key !== 'timestamp_granularities[]'))
       throw new ApiError(400, 'Unknown or repeated parameter.', 'invalid_parameter', key);
     seen.add(key);
   }
@@ -138,7 +140,10 @@ export async function parseTranscription(request, decodeAudio) {
     throw new ApiError(400, 'model must be zipformer-zh.', 'invalid_model', 'model');
   if (form.has('language') && form.get('language') !== 'zh')
     throw new ApiError(400, 'Only zh is supported.', 'invalid_parameter', 'language');
-  const options = parseOptions(Object.fromEntries([...form].filter(([key]) => key !== 'file')));
+  const values = Object.fromEntries([...form].filter(([key]) => key !== 'file'));
+  if (form.has('timestamp_granularities[]'))
+    values.timestamp_granularities = form.getAll('timestamp_granularities[]');
+  const options = parseOptions(values);
   if (form.has('temperature') && form.get('temperature') !== '0')
     throw new ApiError(
       400,

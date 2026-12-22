@@ -6,7 +6,7 @@ import { decodeWav } from '../src/audio.mjs';
 import { StreamingFbank, fbank } from '../src/fbank.mjs';
 import { VoiceActivityDetector } from '../src/vad.mjs';
 import { HotwordBias, parseOptions, formatTranscript, punctuate } from '../src/text.mjs';
-import { eventStream } from '../src/stream.mjs';
+import { eventStream, openAiTranscriptEvents } from '../src/stream.mjs';
 import { openRealtime } from '../src/realtime.mjs';
 
 test('incremental Fbank is invariant to PCM packet boundaries and retains a bounded tail', async () => {
@@ -70,6 +70,13 @@ test('subtitles use numeric emission timestamps and text punctuation stays expli
   );
   assert.equal(punctuate('余额是多少呢'), '余额是多少呢？');
   assert.equal(punctuate(''), '');
+  const words = JSON.parse(formatTranscript(result, 'verbose_json', ['word']).body);
+  assert.equal(words.task, 'transcribe');
+  assert.deepEqual(words.words, result.segments[0].words);
+  assert.equal(words.segments, undefined);
+  const both = JSON.parse(formatTranscript(result, 'verbose_json', ['segment', 'word']).body);
+  assert.deepEqual(both.segments, result.segments);
+  assert.deepEqual(both.words, result.segments[0].words);
 });
 test('SSE is pull-driven and sends explicit failure instead of successful completion', async () => {
   let pulled = 0,
@@ -309,6 +316,117 @@ test('realtime cancellation during EOS suppresses the completion event', async (
   await nextTurn();
   assert.equal(released, 1);
   assert.ok(!socket.events.some((e) => e.type === 'transcription.done'));
+});
+
+test('OpenAI SSE emits append-only deltas and releases resources on its done event', async () => {
+  let released = 0;
+  async function* events() {
+    yield { type: 'transcription.started' };
+    yield { type: 'transcription.partial', text: '你' };
+    yield { type: 'transcription.partial', text: '你' };
+    yield { type: 'transcription.partial', text: '你好' };
+    yield { type: 'transcription.done', text: '你好呀' };
+  }
+  const reader = eventStream(
+    openAiTranscriptEvents(events()),
+    () => released++,
+    new AbortController(),
+  ).getReader();
+  const received = [];
+  for (let i = 0; i < 4; i++) {
+    const wire = new TextDecoder().decode((await reader.read()).value);
+    const event = JSON.parse(
+      wire
+        .split('\n')
+        .find((line) => line.startsWith('data: '))
+        .slice(6),
+    );
+    assert.match(wire, new RegExp(`^event: ${event.type}\\n`));
+    received.push(event);
+  }
+  assert.deepEqual(
+    received.map((event) => event.type),
+    [
+      'transcript.text.delta',
+      'transcript.text.delta',
+      'transcript.text.delta',
+      'transcript.text.done',
+    ],
+  );
+  assert.equal(
+    received
+      .slice(0, -1)
+      .map((event) => event.delta)
+      .join(''),
+    '你好呀',
+  );
+  assert.equal(received.at(-1).text, '你好呀');
+  assert.equal(released, 1);
+  assert.equal((await reader.read()).done, true);
+});
+
+test('OpenAI SSE commits punctuated utterances without revising emitted text', async () => {
+  async function* events() {
+    yield { type: 'transcription.partial', text: '他说但是' };
+    yield { type: 'transcription.segment', text: '他说，但是。' };
+    yield { type: 'transcription.partial', text: '他说，但是。你好' };
+    yield { type: 'transcription.segment', text: '你好。' };
+    yield { type: 'transcription.done', text: '他说，但是。你好。' };
+  }
+  const received = await Array.fromAsync(openAiTranscriptEvents(events(), { punctuation: true }));
+  assert.equal(
+    received
+      .slice(0, -1)
+      .map((event) => event.delta)
+      .join(''),
+    received.at(-1).text,
+  );
+  assert.equal(received.at(-1).text, '他说，但是。你好。');
+});
+
+test('OpenAI SSE reports inference failure and cleans up after cancellation', async () => {
+  let released = 0,
+    returned = 0;
+  async function* events() {
+    try {
+      yield { type: 'transcription.partial', text: '你' };
+      throw new Error('private inference detail');
+    } finally {
+      returned++;
+    }
+  }
+  const reader = eventStream(
+    openAiTranscriptEvents(events()),
+    () => released++,
+    new AbortController(),
+  ).getReader();
+  assert.match(new TextDecoder().decode((await reader.read()).value), /transcript.text.delta/);
+  const error = new TextDecoder().decode((await reader.read()).value);
+  assert.match(error, /event: error/);
+  assert.doesNotMatch(error, /private inference detail|transcript.text.done/);
+  assert.equal((await reader.read()).done, true);
+  assert.equal(released, 1);
+  assert.equal(returned, 1);
+
+  const controller = new AbortController();
+  async function* suspended() {
+    try {
+      yield { type: 'transcription.partial', text: '你' };
+      yield { type: 'transcription.done', text: '你好' };
+    } finally {
+      returned++;
+    }
+  }
+  const cancelled = eventStream(
+    openAiTranscriptEvents(suspended()),
+    () => released++,
+    controller,
+  ).getReader();
+  await cancelled.read();
+  await cancelled.cancel();
+  assert.equal(controller.signal.aborted, true);
+  assert.equal(released, 2);
+  assert.equal(returned, 2);
 });
 
 test('realtime wall deadline ends an active session at 600 seconds', async (t) => {

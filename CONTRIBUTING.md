@@ -57,6 +57,10 @@ Cargo's locked build artifacts belong under ignored `research/codec-target`; do 
 
 `npm run prepare:benchmark && npm run benchmark` evaluates pinned FLEURS human references, noise and silence. Do not silently alter fixtures or reference strings to improve CER. Optional restricted accent research remains local; public evidence must not redistribute its audio/transcripts. Always distinguish local sampled resource accounting from Cloudflare periodic isolate-memory telemetry. Use `npm run check:cloud:resources` with private environment credentials and a bounded audit interval to verify observed platform memory and limit-error counters.
 
-Both realtime and SSE clients require `transcription.done`. Cancellation, errors, premature EOF and disconnected sessions must not be presented as successful transcripts. Changes must preserve exactly-once session cleanup and a bounded audio acknowledgement queue.
+Default file SSE clients require `transcript.text.done`; project realtime and `stream_format=legacy` clients require `transcription.done`. Standard realtime clients require each item's `conversation.item.input_audio_transcription.completed`. Cancellation, errors, premature EOF and disconnected sessions must not be presented as successful transcripts. Changes must preserve exactly-once session cleanup and bounded queues.
+
+`test:features` uses the pinned official OpenAI JavaScript SDK against actual workerd for model discovery, file transcription, multipart timestamp arrays, default append-only SSE and cancellation recovery. Keep the explicitly selected legacy SSE behavior compatible.
+
+`npm run test:openai` exercises the official HTTP and Realtime WebSocket SDKs over a real local workerd socket. It checks independent FFmpeg resampling, paced 24 kHz audio, exact reference text, manual commit IDs, input clearing, multiple turns, server VAD, reusable client secrets and HTTP recovery. Protocol changes require this check. Document supported settings and migration requirements; preserve the final-event contract and correlated recoverable errors.
 
 `npm run test:endurance` validates a real 600-second workerd WebSocket session, repeated reference utterances, ordered segment timestamps, stable WASM memory and post-session recovery. It is included in CI; audio is sent faster than realtime to keep host validation bounded.

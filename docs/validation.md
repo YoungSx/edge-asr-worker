@@ -2,9 +2,13 @@
 
 The current implementation has independent host, actual workerd and Cloudflare verification. Lightweight dated results live under `docs/evidence/realtime-*.json`; private deployment metadata, credentials, raw tail logs and downloaded audio are excluded.
 
+The OpenAI protocol additions were verified locally on 2026-12-22 with official OpenAI JavaScript SDK 7.80.0 against actual workerd and the pinned model. File verification covers model discovery, JSON transcription, multipart timestamp selections, default append-only SSE, punctuated utterance SSE and bounded cancellation recovery. The dedicated realtime check uses real HTTP/WebSocket sockets and verifies paced 24 kHz input, independent FFmpeg resampling, manual commits, exact reference text, clearing and a second turn, server VAD, reusable client secrets and HTTP recovery. The 2026-12-21 cloud evidence describes the earlier source revision; it does not certify these later protocol additions.
+
+The [OpenAI protocol evidence](evidence/openai-protocol.json) records the dated SDK cases, source/artifact hashes, file-stream cancellation recovery, retained legacy endurance and sampled local resource accounting. Its resource boundary is local workerd, with separate Cloudflare deployment/telemetry scope.
+
 ## Functional verification
 
-27 offline tests cover strict WAV/request validation, unknown-length upload caps, upload cancellation, the independent Kaldi Fbank oracle, arbitrary incremental packet boundaries, persisted UTC budgets, VAD endpoints, bounded hotword paths, subtitles, SSE backpressure/error/cancel cleanup and realtime acknowledgement/cancel behavior, EOS cancellation and browser-client terminal states.
+44 offline tests cover strict WAV/request validation, unknown-length upload caps, upload cancellation, the independent Kaldi Fbank oracle, arbitrary incremental packet boundaries, persisted UTC budgets, VAD endpoints, bounded hotword paths, subtitles, SSE backpressure/error/cancel cleanup and realtime acknowledgement/cancel behavior, EOS cancellation and browser-client terminal states. They also cover multipart timestamp values, protocol defaults, OpenAI delta/final consistency, 24 kHz resampling/filter bounds, GA session configuration, correlated recoverable errors, failed-update rollback, multiple commits, clear/commit races, queue/deadline cleanup and persisted client-secret reuse/expiration/capacity.
 
 Model-backed workerd tests preserve the two complete frozen native Chinese transcripts and the complete preceding sentences in the 15-second clipped fixture. Tests additionally cover MP3, AAC/M4A, Vorbis OGG, 44.1 kHz stereo resampling, punctuation, verbose timestamps, SRT/VTT, SSE, a 32-second VAD recording, silence, hotword enhancement and real WebSocketPair inference before EOS. Independent FFmpeg comparisons require decoded PCM RMSE below 0.001 and record remaining small numerical/backend transcript differences.
 
@@ -42,6 +46,7 @@ npm run prepare:models
 npm run build
 npm run test:local
 npm run test:features
+npm run test:openai
 npm run test:stability
 npm run test:endurance
 npm run prepare:benchmark

@@ -25,7 +25,8 @@
     "benchmark": "node scripts/run-benchmark.mjs",
     "test:cloud:features": "node scripts/run-cloud-features.mjs",
     "check:cloud:resources": "node scripts/check-cloud-resources.mjs",
-    "test:endurance": "node scripts/run-realtime-endurance.mjs"
+    "test:endurance": "node scripts/run-realtime-endurance.mjs",
+    "test:openai": "node scripts/run-openai-realtime.mjs"
   },
   "dependencies": {
     "onnxruntime-web": "1.23.2"
@@ -33,6 +34,7 @@
   "devDependencies": {
     "esbuild": "0.28.2",
     "miniflare": "5.20261217.0",
+    "openai": "7.80.0",
     "prettier": "3.8.1",
     "wrangler": "4.176.1",
     "ws": "8.23.4"

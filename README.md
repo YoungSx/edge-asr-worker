@@ -4,7 +4,7 @@
 
 Self-hosted Chinese ASR on Cloudflare Workers: a SQLite Durable Object runs a single-threaded ONNX/WASM transducer, with pinned model files in Static Assets. No Workers AI, GPU service, external STT API or R2 is required.
 
-The service supports file transcription, incremental SSE transcripts and **bidirectional realtime WebSocket audio/transcripts**. Realtime processing keeps feature, encoder and decoder state across packets, with acknowledgements, bounded backpressure, cancellation, endpointing and EOS flushing. Clients must receive `transcription.done`; EOF alone is not success.
+The service supports file transcription, incremental SSE transcripts and **bidirectional realtime WebSocket audio/transcripts**. Realtime processing keeps feature, encoder and decoder state across packets, with ordered commits, bounded queues, cancellation, endpointing and EOS flushing. Clients must require the completion event for their selected protocol; EOF alone is not success.
 
 The Chinese Zipformer 14M int8 weights total **24.13 MiB**. This is an experimental service: punctuation is rule-based, timestamps are token emission estimates, and VAD uses energy detection. See [validation](docs/validation.md) for accuracy, resource measurements and evidence boundaries.
 
@@ -20,6 +20,7 @@ npm run prepare:models
 npm run build
 npm run test:local
 npm run test:features
+npm run test:openai
 npm run test:stability
 ```
 
@@ -52,6 +53,8 @@ curl --fail-with-body --max-time 60 \
 
 Responses support JSON, text, verbose JSON with emission timestamps, SRT and VTT. Optional energy VAD handles continuous recordings; bounded hotword bias accepts `hotwords='["金融动荡"]'` and `hotword_score=3`. `prompt` supplies vocabulary context, not instructions.
 
+Authenticated `GET /v1/models` advertises `zipformer-zh`. Verbose requests accept `timestamp_granularities[]=word` and/or `segment`. Responses include `X-Request-Id` for diagnostics.
+
 For incremental results while a file is decoded:
 
 ```bash
@@ -61,7 +64,11 @@ curl --no-buffer --fail-with-body \
   -F model=zipformer-zh -F file=@audio.wav -F stream=true
 ```
 
-SSE waits for the file upload before inference. Realtime audio upload uses the WebSocket endpoint:
+File streaming defaults to OpenAI `transcript.text.delta` and `transcript.text.done` events. Existing clients expecting the project's cumulative events can set `-F stream_format=legacy`. See the [official SDK example and compatibility scope](docs/api.md#openai-style-sse).
+
+SSE waits for the file upload before inference. Standard realtime uses `GET /v1/realtime?intent=transcription`, `session.update`, Base64 24 kHz PCM16 and per-item transcription events. `POST /v1/realtime/client_secrets` provides reusable temporary Bearer credentials. See the [standard realtime protocol](docs/realtime.md#openai-ga-transcription-protocol).
+
+The existing project WebSocket protocol and example remain available:
 
 ```bash
 node examples/realtime.mjs audio.wav
@@ -71,18 +78,18 @@ See the [API](docs/api.md), [realtime protocol](docs/realtime.md) and [browser c
 
 ## Limits
 
-| Capability           | Bound                                                                                                     |
-| -------------------- | --------------------------------------------------------------------------------------------------------- |
-| Language/model       | Chinese, `zipformer-zh`                                                                                   |
-| File formats         | PCM WAV, MP3, AAC/M4A, Vorbis OGG; mono conversion and resampling                                         |
-| Decoder input        | 8–96 kHz, one or two channels; raw `.pcm` is 16 kHz mono LE PCM16                                         |
-| File duration/body   | 60 decoded seconds; multipart body at most 2 MiB + 16 KiB                                                 |
-| Realtime packets     | 16 kHz mono LE PCM16; at most 32,000 bytes per message                                                    |
-| Realtime session     | 600 audio seconds and 600 wall seconds; 20-second idle timeout                                            |
-| Concurrency          | One active transcription/session per isolate; busy requests return 429                                    |
-| Default daily budget | 100 reservations and 6,000 reserved seconds; failures count                                               |
-| Realtime budget      | Reserve at connection and each additional 60 seconds of audio or active time; ticket issuance also counts |
-| Runtime caps         | ORT WASM 96 MiB; codec WASM 16 MiB; platform total isolate limit includes other resources                 |
+| Capability           | Bound                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Language/model       | Chinese, `zipformer-zh`                                                                                      |
+| File formats         | PCM WAV, MP3, AAC/M4A, Vorbis OGG; mono conversion and resampling                                            |
+| Decoder input        | 8–96 kHz, one or two channels; raw `.pcm` is 16 kHz mono LE PCM16                                            |
+| File duration/body   | 60 decoded seconds; multipart body at most 2 MiB + 16 KiB                                                    |
+| Realtime packets     | Standard: 24 kHz mono PCM16 in Base64, 48,000 decoded bytes per append; legacy: binary 16 kHz / 32,000 bytes |
+| Realtime session     | 600 audio seconds and 600 wall seconds; 20-second idle timeout                                               |
+| Concurrency          | One active transcription/session per isolate; busy requests return 429                                       |
+| Default daily budget | 100 reservations and 6,000 reserved seconds; failures count                                                  |
+| Realtime budget      | Reserve at connection and each additional 60 seconds of audio or active time; ticket issuance also counts    |
+| Runtime caps         | ORT WASM 96 MiB; codec WASM 16 MiB; platform total isolate limit includes other resources                    |
 
 No translation, speaker diarization, English model, Opus OGG, WebM or forced alignment is implemented. Timestamps are approximate. Evaluate the small model's noise, accent and domain vocabulary accuracy for your application.
 
@@ -93,6 +100,7 @@ npm run format
 cargo fmt --manifest-path codecs/Cargo.toml
 npm run check
 npm test
+npm run test:openai
 npm run prepare:benchmark
 npm run benchmark
 ```
