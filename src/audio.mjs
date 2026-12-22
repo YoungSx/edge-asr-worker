@@ -121,6 +121,15 @@ export async function parseTranscription(request, decodeAudio) {
     'language',
     'languages[]',
     'keywords[]',
+    'include[]',
+    'include',
+    'keywords',
+    'languages',
+    'timestamp_granularities',
+    'known_speaker_names[]',
+    'known_speaker_references[]',
+    'known_speaker_names',
+    'known_speaker_references',
     'chunking_strategy',
     'chunking_strategy[type]',
     'chunking_strategy[threshold]',
@@ -156,8 +165,35 @@ export async function parseTranscription(request, decodeAudio) {
   if (form.has('language') && form.get('language') !== 'zh')
     throw new ApiError(400, 'Only zh is supported.', 'invalid_parameter', 'language');
   const values = Object.fromEntries([...form].filter(([key]) => key !== 'file'));
-  for (const name of ['timestamp_granularities', 'keywords', 'languages'])
+  for (const name of ['known_speaker_names', 'known_speaker_references'])
+    if (form.has(name + '[]') || form.has(name))
+      throw new ApiError(
+        400,
+        'Speaker identification is unavailable for this model.',
+        'unsupported_model_capability',
+        name,
+      );
+  if (values.response_format === 'diarized_json')
+    throw new ApiError(
+      400,
+      'Speaker diarization is unavailable for this model.',
+      'unsupported_model_capability',
+      'response_format',
+    );
+  for (const name of ['timestamp_granularities', 'keywords', 'languages', 'include']) {
+    if (form.has(name) && form.has(name + '[]'))
+      throw new ApiError(400, 'Send one array representation.', 'invalid_parameter', name);
     if (form.has(name + '[]')) values[name] = form.getAll(name + '[]');
+    else if (form.has(name)) {
+      try {
+        values[name] = JSON.parse(form.get(name));
+      } catch {
+        throw new ApiError(400, 'Use a JSON array.', 'invalid_parameter', name);
+      }
+      if (!Array.isArray(values[name]))
+        throw new ApiError(400, 'Use a JSON array.', 'invalid_parameter', name);
+    }
+  }
   if (values.languages !== undefined) {
     if (form.has('language'))
       throw new ApiError(
@@ -188,13 +224,21 @@ export async function parseTranscription(request, decodeAudio) {
     );
   }
   const options = parseOptions(values);
-  if (form.has('temperature') && form.get('temperature') !== '0')
-    throw new ApiError(
-      400,
-      'Only deterministic greedy decoding is supported.',
-      'invalid_parameter',
-      'temperature',
-    );
+  if (form.has('temperature')) {
+    let temperature;
+    try {
+      temperature = JSON.parse(form.get('temperature'));
+    } catch {
+      throw new ApiError(400, 'Use temperature=0.', 'invalid_parameter', 'temperature');
+    }
+    if (temperature !== null && temperature !== 0)
+      throw new ApiError(
+        400,
+        'Only deterministic greedy decoding is supported.',
+        'unsupported_model_capability',
+        'temperature',
+      );
+  }
   const file = form.get('file');
   if (!file || typeof file === 'string')
     throw new ApiError(400, 'file is required.', 'missing_file', 'file');

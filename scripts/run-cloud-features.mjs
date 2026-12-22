@@ -263,7 +263,7 @@ await writeFile(
   JSON.stringify(
     {
       checkedUtc: new Date().toISOString(),
-      plan: { name: 'Workers Free', source: 'user_confirmation', subscriptionApiStatus: 403 },
+      plan: { name: 'Workers Free', source: 'user_confirmation', confirmedUtcDate: '2026-12-21' },
       records,
     },
     null,

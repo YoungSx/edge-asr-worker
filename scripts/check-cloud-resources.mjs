@@ -88,4 +88,9 @@ await mkdir('test/output', { recursive: true });
 await writeFile('test/output/cloud-resource-results.json', JSON.stringify(report, null, 2) + '\n');
 assert.equal(report.exceededMemoryErrors, 0);
 assert.equal(report.exceededCpuErrors, 0);
+// Successful requests alone do not certify the documented isolate envelope.
+assert.ok(
+  report.peakIsolateMemoryBytes <= 128 * 1024 * 1024,
+  'Observed platform isolate peak exceeds 128 MiB.',
+);
 console.log(JSON.stringify(report));

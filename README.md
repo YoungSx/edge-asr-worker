@@ -21,6 +21,8 @@ npm run build
 npm run test:local
 npm run test:features
 npm run test:openai
+npm run test:codecs
+npm run test:compatibility
 npm run test:stability
 ```
 
@@ -80,20 +82,20 @@ See the [API](docs/api.md), [realtime protocol](docs/realtime.md) and [browser c
 
 ## Limits
 
-| Capability           | Bound                                                                                                        |
-| -------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Language/model       | Chinese, `zipformer-zh`                                                                                      |
-| File formats         | PCM WAV, MP3, AAC/M4A, Vorbis OGG; mono conversion and resampling                                            |
-| Decoder input        | 8–96 kHz, one or two channels; raw `.pcm` is 16 kHz mono LE PCM16                                            |
-| File duration/body   | 60 decoded seconds; multipart body at most 2 MiB + 16 KiB                                                    |
-| Realtime packets     | Standard: 24 kHz mono PCM16 in Base64, 48,000 decoded bytes per append; legacy: binary 16 kHz / 32,000 bytes |
-| Realtime session     | 600 audio seconds and 600 wall seconds; 20-second idle timeout                                               |
-| Concurrency          | One active transcription/session per isolate; busy requests return 429                                       |
-| Default daily budget | 100 reservations and 6,000 reserved seconds; failures count                                                  |
-| Realtime budget      | Reserve at connection and each additional 60 seconds of audio or active time; ticket issuance also counts    |
-| Runtime caps         | ORT WASM 96 MiB; codec WASM 16 MiB; platform total isolate limit includes other resources                    |
+| Capability           | Bound                                                                                                     |
+| -------------------- | --------------------------------------------------------------------------------------------------------- |
+| Language/model       | Chinese, `zipformer-zh`                                                                                   |
+| File formats         | PCM WAV, FLAC, MP3, AAC/M4A, OGG/Vorbis/Opus, WebM/Opus, G.711; mono conversion and resampling            |
+| Decoder input        | 8–96 kHz, one or two channels; raw `.pcm` is 16 kHz mono LE PCM16                                         |
+| File duration/body   | 60 decoded seconds; multipart body at most 2 MiB + 16 KiB                                                 |
+| Realtime packets     | Standard: Base64 24 kHz PCM16 (48,000 B) or 8 kHz G.711 (8,000 B); legacy: binary 16 kHz / 32,000 B       |
+| Realtime session     | 600 audio seconds and 600 wall seconds; 20-second idle timeout                                            |
+| Concurrency          | One active transcription/session per isolate; busy requests return 429                                    |
+| Default daily budget | 100 reservations and 6,000 reserved seconds; failures count                                               |
+| Realtime budget      | Reserve at connection and each additional 60 seconds of audio or active time; ticket issuance also counts |
+| Runtime caps         | ORT WASM 96 MiB; codec WASM 16 MiB; platform total isolate limit includes other resources                 |
 
-No translation, speaker diarization, English model, Opus OGG, WebM or forced alignment is implemented. Timestamps are approximate. Evaluate the small model's noise, accent and domain vocabulary accuracy for your application.
+Translation, speaker diarization, English models, semantic VAD and forced alignment remain unavailable. File and realtime APIs support real conditional token logprobs; JSON reports duration usage. Standard realtime also accepts G.711 and opt-in deterministic DSP noise reduction. See the [closure and model assessment](docs/compatibility-closure.zh-CN.md). Timestamps are approximate. Evaluate the small model's noise, accent and domain vocabulary accuracy for your application.
 
 ## Development
 
@@ -103,6 +105,8 @@ cargo fmt --manifest-path codecs/Cargo.toml
 npm run check
 npm test
 npm run test:openai
+npm run test:codecs
+npm run test:compatibility
 npm run prepare:benchmark
 npm run benchmark
 ```

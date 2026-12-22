@@ -1,23 +1,46 @@
 import { errorBody } from './errors.mjs';
 const encoder = new TextEncoder();
 // Project events contain cumulative text; OpenAI deltas contain append-only text.
-export async function* openAiTranscriptEvents(events, { punctuation = false } = {}) {
+export async function* openAiTranscriptEvents(
+  events,
+  { punctuation = false, includeLogprobs = false } = {},
+) {
   let text = '';
+  let emitted = 0;
+  const scores = (event) => {
+    if (!includeLogprobs) return {};
+    const logprobs = (event.logprobs ?? []).slice(emitted);
+    emitted += logprobs.length;
+    return { logprobs };
+  };
   for await (const event of events) {
     if (event.type === 'transcription.partial' && !punctuation) {
       if (!event.text.startsWith(text)) throw new Error('Transcript revised an emitted prefix.');
       const delta = event.text.slice(text.length);
       text = event.text;
-      if (delta) yield { type: 'transcript.text.delta', delta };
+      if (delta || (includeLogprobs && (event.logprobs?.length ?? 0) > emitted))
+        yield { type: 'transcript.text.delta', delta, ...scores(event) };
     } else if (event.type === 'transcription.segment' && punctuation) {
       // Rule punctuation can insert commas into a partial. Commit formatted utterances.
       text += event.text;
-      if (event.text) yield { type: 'transcript.text.delta', delta: event.text };
+      if (event.text) {
+        if (includeLogprobs) emitted += (event.logprobs ?? []).length;
+        yield {
+          type: 'transcript.text.delta',
+          delta: event.text,
+          ...(includeLogprobs ? { logprobs: event.logprobs ?? [] } : {}),
+        };
+      }
     } else if (event.type === 'transcription.done') {
       if (!event.text.startsWith(text)) throw new Error('Transcript revised an emitted prefix.');
       const delta = event.text.slice(text.length);
-      if (delta) yield { type: 'transcript.text.delta', delta };
-      yield { type: 'transcript.text.done', text: event.text };
+      if (delta || (includeLogprobs && (event.logprobs?.length ?? 0) > emitted))
+        yield { type: 'transcript.text.delta', delta, ...scores(event) };
+      yield {
+        type: 'transcript.text.done',
+        text: event.text,
+        ...(includeLogprobs ? { logprobs: event.logprobs ?? [] } : {}),
+      };
     }
   }
 }

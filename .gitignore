@@ -5,6 +5,7 @@
 /build/
 /private/
 /research/
+/codecs/target/
 /test/output/
 /wrangler.local.jsonc
 /.dev.vars*

@@ -7,12 +7,22 @@ export function parseOptions(values) {
     throw new ApiError(400, 'Unsupported response_format.', 'invalid_parameter', 'response_format');
   const boolean = (name, fallback) => {
     const value = values[name];
-    if (value === undefined) return fallback;
+    if (value === undefined || value === null || value === 'null') return fallback;
     if (value === true || value === 'true') return true;
     if (value === false || value === 'false') return false;
     throw new ApiError(400, `${name} must be true or false.`, 'invalid_parameter', name);
   };
   const stream = boolean('stream', false);
+  const include = values.include ?? [];
+  if (!Array.isArray(include) || include.length > 1 || include.some((v) => v !== 'logprobs'))
+    throw new ApiError(400, 'Use include=["logprobs"].', 'invalid_parameter', 'include');
+  if (include.length && format !== 'json')
+    throw new ApiError(
+      400,
+      'Log probabilities require response_format=json.',
+      'invalid_parameter',
+      'response_format',
+    );
   const streamFormat = values.stream_format ?? (stream ? 'openai' : 'legacy');
   if (!['legacy', 'openai'].includes(streamFormat))
     throw new ApiError(
@@ -143,6 +153,7 @@ export function parseOptions(values) {
     vadConfig = parseVadConfig(chunking === 'auto' ? {} : chunking);
   return {
     format,
+    includeLogprobs: include.includes('logprobs'),
     hotwords,
     hotwordScore: score,
     vocabularyParam,
@@ -236,7 +247,11 @@ export function captions(result) {
 export function formatTranscript(result, format, timestampGranularities) {
   if (format === 'json')
     return {
-      body: JSON.stringify({ text: result.text }),
+      body: JSON.stringify({
+        text: result.text,
+        ...(result.usage ? { usage: result.usage } : {}),
+        ...(result.logprobs ? { logprobs: result.logprobs } : {}),
+      }),
       contentType: 'application/json; charset=utf-8',
     };
   if (format === 'verbose_json')
@@ -246,6 +261,7 @@ export function formatTranscript(result, format, timestampGranularities) {
         text: result.text,
         language: 'zh',
         duration: result.duration,
+        ...(result.usage ? { usage: result.usage } : {}),
         ...(timestampGranularities === undefined || timestampGranularities.includes('segment')
           ? { segments: result.segments }
           : {}),
@@ -254,6 +270,7 @@ export function formatTranscript(result, format, timestampGranularities) {
           : {}),
         timestamp_kind: 'token_emission',
         punctuation_mode: result.punctuation ? 'rule_based' : 'none',
+        logprob_kind: 'greedy_alignment_conditional',
       }),
       contentType: 'application/json; charset=utf-8',
     };
@@ -270,4 +287,17 @@ export function formatTranscript(result, format, timestampGranularities) {
     contentType:
       format === 'vtt' ? 'text/vtt; charset=utf-8' : 'application/x-subrip; charset=utf-8',
   };
+}
+
+// Whisper's compression heuristic is UTF-8 bytes / zlib-compressed bytes.
+// The transducer has no calibrated no-speech probability; omit that field.
+export async function enrichTranscript(result) {
+  for (const segment of result.segments) {
+    const bytes = new TextEncoder().encode(segment.text);
+    const compressed = await new Response(
+      new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate')),
+    ).arrayBuffer();
+    segment.compression_ratio = bytes.length / compressed.byteLength;
+  }
+  return result;
 }

@@ -14,7 +14,7 @@ export function createAudioDecoder(compiled) {
           400,
           length === -2
             ? 'Audio may not exceed 60 seconds.'
-            : 'Unsupported or damaged audio (MP3, AAC/M4A, Vorbis OGG or PCM WAV required).',
+            : 'Unsupported or damaged audio (WAV, FLAC, MP3, AAC/M4A, OGG or WebM required).',
           length === -2 ? 'audio_too_long' : 'invalid_audio',
           'file',
         );
@@ -38,6 +38,9 @@ export function createAudioDecoder(compiled) {
         wasm.clear();
         if (ptr !== undefined) wasm.free(ptr, bytes.length);
       }
+      // Linear memory cannot shrink. Keep compiled code, but allow the decoded
+      // file's heap to be collected before a later realtime session starts.
+      instance = undefined;
     }
   };
 }

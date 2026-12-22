@@ -26,7 +26,11 @@
     "test:cloud:features": "node scripts/run-cloud-features.mjs",
     "check:cloud:resources": "node scripts/check-cloud-resources.mjs",
     "test:endurance": "node scripts/run-realtime-endurance.mjs",
-    "test:openai": "node scripts/run-openai-realtime.mjs"
+    "test:openai": "node scripts/run-openai-realtime.mjs",
+    "test:compatibility": "node scripts/run-compatibility.mjs",
+    "test:cloud:compatibility": "node scripts/run-compatibility.mjs --cloud",
+    "test:codecs": "node scripts/check-codecs.mjs",
+    "assess:models": "node scripts/build.mjs --model-probe && node scripts/assess-models.mjs"
   },
   "dependencies": {
     "onnxruntime-web": "1.23.2"

@@ -2,13 +2,21 @@
 
 The current implementation has independent host, actual workerd and Cloudflare verification. Lightweight dated results live under `docs/evidence/realtime-*.json`; private deployment metadata, credentials, raw tail logs and downloaded audio are excluded.
 
-The OpenAI protocol additions were verified locally on 2026-12-22 with official OpenAI JavaScript SDK 7.80.0 against actual workerd and the pinned model. File verification covers model discovery, JSON transcription, multipart timestamp selections, default append-only SSE, punctuated utterance SSE and bounded cancellation recovery. The dedicated realtime check uses real HTTP/WebSocket sockets and verifies paced 24 kHz input, independent FFmpeg resampling, manual commits, exact reference text, clearing and a second turn, server VAD, reusable client secrets and HTTP recovery. The 2026-12-21 cloud evidence describes the earlier source revision; it does not certify these later protocol additions.
+The earlier OpenAI protocol additions were verified locally on 2026-12-22 with official OpenAI JavaScript SDK 7.80.0 against actual workerd and the pinned model. File verification covers model discovery, JSON transcription, multipart timestamp selections, default append-only SSE, punctuated utterance SSE and bounded cancellation recovery. The dedicated realtime check uses real HTTP/WebSocket sockets and verifies paced 24 kHz input, independent FFmpeg resampling, manual commits, exact reference text, clearing and a second turn, server VAD, reusable client secrets and HTTP recovery. The 2026-12-21 cloud evidence describes the earlier source revision; it does not certify these later protocol additions.
 
 The [OpenAI protocol evidence](evidence/openai-protocol.json) records the dated SDK cases, source/artifact hashes, file-stream cancellation recovery, retained legacy endurance and sampled local resource accounting. Its resource boundary is local workerd, with separate Cloudflare deployment/telemetry scope.
 
+## Current compatibility delivery
+
+The later 2026-12-22 delivery adds conditional token logprobs, duration usage, real verbose segment metadata, G.711 file/realtime audio, FLAC, OGG/Opus, WebM/Opus and optional deterministic DSP. Local actual-model checks and the deployed Cloudflare checks both validate file JSON/SSE, score-array consistency, G.711, PCM noise reduction and recovery. See the [itemized closure](compatibility-closure.zh-CN.md) and [current evidence](evidence/compatibility-closure.json). Older snapshots below retain their dated scope.
+
+The independent codec suite checks all G.711 codewords and resampled speech, mono/stereo Opus at 2.5/20/60 ms packet durations, unknown-size WebM, damage/truncation, decoder recovery and exact 60-second boundaries. Sample counts match FFmpeg/libopus and normalized PCM RMSE stays below 0.001. Codec WASM stays below its 16 MiB cap; observed 60-second codec allocation is below 11 MiB. This suite runs separately from model-quality tests.
+
+Candidate model experiments use the same bounded ORT WASM/workerd runtime and isolated model files. Successful load or one inference is not a quality or cloud certification. English and speaker-embedding candidates failed capacity/operator gates; language-ID and segmentation probes did not establish a complete, accepted production feature. These functions remain unavailable and are explicitly reported by model capabilities.
+
 ## Functional verification
 
-49 offline tests cover strict WAV/request validation, unknown-length upload caps, upload cancellation, the independent Kaldi Fbank oracle, arbitrary incremental packet boundaries, persisted UTC budgets, VAD endpoints, bounded hotword paths, subtitles, SSE backpressure/error/cancel cleanup and realtime acknowledgement/cancel behavior, EOS cancellation and browser-client terminal states. They also cover multipart timestamp/language/vocabulary fields, nested VAD configuration, bounded loudness normalization, OpenAI delta/final consistency, 24 kHz resampling/filter bounds, GA session configuration, correlated and per-item errors, resampler-tail updates, failed-update rollback, multiple commits, clear/commit races, queue/deadline cleanup and persisted client-secret reuse/expiration/capacity.
+55 offline tests cover strict WAV/request validation, unknown-length upload caps, upload cancellation, the independent Kaldi Fbank oracle, arbitrary incremental packet boundaries, persisted UTC budgets, VAD endpoints, bounded hotword paths, subtitles, SSE backpressure/error/cancel cleanup and realtime acknowledgement/cancel behavior, EOS cancellation and browser-client terminal states. They also cover multipart timestamp/language/vocabulary fields, nested VAD configuration, bounded loudness normalization, OpenAI delta/final consistency, 24 kHz resampling/filter bounds, GA session configuration, correlated and per-item errors, resampler-tail updates, failed-update rollback, multiple commits, clear/commit races, queue/deadline cleanup and persisted client-secret reuse/expiration/capacity.
 
 The compatibility-hardening check uses SDK 7.80.0 to send `languages`, `keywords` and nested `chunking_strategy` through actual workerd. The 32-second fixture changes from two segments with legacy VAD to one segment with an explicit 1500 ms silence boundary. Auto-normalized file SSE preserves the complete reference utterance in the recorded test. Realtime checks exercise recoverable configuration errors after a one-sample append and an unsupported keyword. Per-item inference failure and EOS failure use injected errors in offline tests; they do not replace the successful real-model checks.
 
@@ -30,11 +38,13 @@ Host RTF includes transport and cold loading. Cloud client wall time includes ne
 
 ## Resources and Free plan
 
-The user explicitly confirmed **Workers Free** on 2026-12-21. Subscription API access still returns 403, so the plan source is `user_confirmation`. A bounded final audit temporarily used 166 reservations and 10,000 reserved seconds without resetting persisted counters; the deployed budget was restored to 100 / 6,000 afterward. The cloud build uses SQLite DOs, Static Assets, default CPU configuration, no Workers AI and no paid inference service.
+The user explicitly confirmed **Workers Free** on 2026-12-21. The earlier subscription API attempt returned 403; billing access was not rechecked for this delivery. The plan source remains that dated `user_confirmation`. A bounded final audit temporarily used 166 reservations and 10,000 reserved seconds without resetting persisted counters; the deployed budget was restored to 100 / 6,000 afterward. The cloud build uses SQLite DOs, Static Assets, default CPU configuration, no Workers AI and no paid inference service.
 
 Successful inference retains ORT WASM at **75,890,688 bytes / 72.375 MiB**. Canonical WAV bypasses codec WASM; decoded format fixtures use a separately capped codec heap. The stability harness samples local V8 allocated heap, embedder memory and backing storage every 20 ms, adds the observed shared ORT heap and a compiled-artifact allowance, and verifies the resulting accounting stays under 128 MB for the fixtures.
 
-The local accounting is separate from platform telemetry. A subsequent Cloudflare GraphQL query of `durableObjectsPeriodicGroups.max.memoryUsageBytes`, whose schema describes “Maximum isolate memory usage reported by Durable Object periodic metrics - bytes”, measured an observed peak of **132,766,916 bytes / 126.62 MiB** during the final audit, with **zero CPU and memory limit errors**. The scope follows the DO namespace/object used by this Worker in 19:24–19:28 UTC, while the final source/runtime artifacts were unchanged; periodic metrics do not expose script versions. See [platform resource evidence](evidence/realtime-cloud-resources.json).
+For the current compatibility delivery, the broad post-fix cloud interval observed **125.87 MiB**, and the final G.711-only interval observed **109.84 MiB**, with zero CPU/memory-limit errors in both. The earlier compatibility candidate reached 136.55 MiB despite successful requests and was rejected. Reusing Fbank scratch buffers and releasing per-file codec linear memory closed the bounded resource gate. See [current cloud resource evidence](evidence/compatibility-cloud-resources.json). Production defaults were restored after a bounded 166-reservation audit; same-day exhaustion remains until the next UTC day.
+
+The following 2026-12-21 results are historical. The local accounting is separate from platform telemetry. A subsequent Cloudflare GraphQL query of `durableObjectsPeriodicGroups.max.memoryUsageBytes`, whose schema describes “Maximum isolate memory usage reported by Durable Object periodic metrics - bytes”, measured an observed peak of **132,766,916 bytes / 126.62 MiB** during the final audit, with **zero CPU and memory limit errors**. The scope follows the DO namespace/object used by this Worker in 19:24–19:28 UTC, while the final source/runtime artifacts were unchanged; periodic metrics do not expose script versions. See [platform resource evidence](evidence/realtime-cloud-resources.json).
 
 This closes the platform memory measurement for the tested audit interval. It is an observed periodic peak, not a proof of every transient or possible workload. Native/code/platform overhead cannot be inferred from local CDP alone, and ORT/codec caps do not cap JavaScript. The observed peak leaves little memory headroom, so retain one active session and the existing input bounds.
 
@@ -51,6 +61,8 @@ npm run build
 npm run test:local
 npm run test:features
 npm run test:openai
+npm run test:codecs
+npm run test:compatibility
 npm run test:stability
 npm run test:endurance
 npm run prepare:benchmark
@@ -64,6 +76,7 @@ Cloud verification requires a configured origin and secret outside source contro
 ```bash
 ASR_BASE_URL="$ASR_BASE_URL" ASR_API_KEY_FILE="$ASR_API_KEY_FILE" npm run test:cloud
 npm run test:cloud:features
+npm run test:cloud:compatibility
 ```
 
 The feature script can read ignored personal `deployment.json` when no environment origin is set. `npm run check:cloud:resources` independently reads the platform's periodic DO memory and resource-limit error counters. Supply `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ASR_WORKER_NAME`, `ASR_AUDIT_START` and `ASR_AUDIT_END` through the environment; results contain no account, namespace, object or deployment IDs. Use a bounded interval with known, unchanged deployed artifacts. Cloudflare trace capture is optional and must remain private until sanitized. CI needs no Cloudflare credentials and does not deploy.

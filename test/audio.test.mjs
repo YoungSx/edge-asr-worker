@@ -98,6 +98,45 @@ test('multipart API validates supported fields and rejects duplicate or unsuppor
   await assert.rejects(parse(language), /Only zh/);
 });
 
+test('probability arrays, nullable scalars and unavailable capabilities return precise errors', async () => {
+  const wav = await readFile('test/fixtures/tone.wav');
+  const parse = (fields) => {
+    const body = new FormData();
+    body.set('model', 'zipformer-zh');
+    body.set('file', new Blob([wav]), 'tone.wav');
+    for (const [key, value] of fields) body.append(key, value);
+    return parseTranscription(new Request('https://test/', { method: 'POST', body }));
+  };
+  for (const fields of [[['include[]', 'logprobs']], [['include', '["logprobs"]']]])
+    assert.equal((await parse(fields)).options.includeLogprobs, true);
+  const nullable = await parse([
+    ['stream', 'null'],
+    ['temperature', '0.0'],
+    ['languages', '["zh"]'],
+    ['keywords', '["你好"]'],
+  ]);
+  assert.equal(nullable.options.stream, false);
+  assert.deepEqual(nullable.options.hotwords, ['你好']);
+  for (const fields of [
+    [
+      ['include', '["logprobs"]'],
+      ['include[]', 'logprobs'],
+    ],
+    [['include[]', 'bad']],
+    [
+      ['include[]', 'logprobs'],
+      ['response_format', 'verbose_json'],
+    ],
+  ])
+    await assert.rejects(parse(fields), (e) => e.code === 'invalid_parameter');
+  for (const fields of [
+    [['response_format', 'diarized_json']],
+    [['known_speaker_names', '["A"]']],
+    [['temperature', '0.5']],
+  ])
+    await assert.rejects(parse(fields), (e) => e.code === 'unsupported_model_capability');
+});
+
 test('OpenAI multipart timestamp arrays preserve both values and reject invalid combinations', async () => {
   const audio = await readFile('test/fixtures/tone.wav');
   const form = () => {

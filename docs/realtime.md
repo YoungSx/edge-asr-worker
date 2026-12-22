@@ -22,22 +22,22 @@ Connect to `GET /v1/realtime?intent=transcription` with a Bearer API key or a cl
 
 Session updates merge omitted fields with acknowledged settings. Updates are accepted between input buffers or after clearing the input. Failed updates preserve the acknowledged configuration. The supported input settings are:
 
-| Setting                                | Supported values                                           |
-| -------------------------------------- | ---------------------------------------------------------- |
-| `format`                               | Mono little-endian PCM16, `type=audio/pcm`, `rate=24000`   |
-| `transcription.model`                  | `zipformer-zh`                                             |
-| `transcription.language` / `languages` | `zh` or `["zh"]`, one hint field per update                |
-| `transcription.prompt`                 | Up to 256 characters of vocabulary context                 |
-| `transcription.keywords`               | Existing hotword bounds, up to 32 phrases / 256 characters |
-| `turn_detection`                       | `null` for manual commits, or `type=server_vad`            |
-| VAD `threshold`                        | 0–1, default 0.5; normalized energy sensitivity            |
-| VAD `prefix_padding_ms`                | 0–1000 ms, default 300                                     |
-| VAD `silence_duration_ms`              | 20–5000 ms, default 500                                    |
-| `noise_reduction`                      | `null`                                                     |
+| Setting                                | Supported values                                                              |
+| -------------------------------------- | ----------------------------------------------------------------------------- | ------------------------- |
+| `format`                               | Mono PCM16: `audio/pcm` at 24000; G.711: `audio/pcmu` or `audio/pcma` at 8000 |
+| `transcription.model`                  | `zipformer-zh`                                                                |
+| `transcription.language` / `languages` | `zh` or `["zh"]`, one hint field per update                                   |
+| `transcription.prompt`                 | Up to 256 characters of vocabulary context                                    |
+| `transcription.keywords`               | Existing hotword bounds, up to 32 phrases / 256 characters                    |
+| `turn_detection`                       | `null` for manual commits, or `type=server_vad`                               |
+| VAD `threshold`                        | 0–1, default 0.5; normalized energy sensitivity                               |
+| VAD `prefix_padding_ms`                | 0–1000 ms, default 300                                                        |
+| VAD `silence_duration_ms`              | 20–5000 ms, default 500                                                       |
+| `noise_reduction`                      | `null` or `{type:near_field                                                   | far_field,strength:0..1}` |
 
 The default session enables server VAD. The detector uses energy and adaptive noise estimates at a 20 ms frame resolution. Its threshold expresses sensitivity and does not report a neural speech probability. A bounded 32-tap resampler converts 24 kHz input to the model's 16 kHz rate while retaining filter history across packets.
 
-Send JSON audio events with Base64-encoded PCM. Each append may contain at most one audio second (48,000 decoded bytes). 200 ms frames are a useful default. Pace audio at recording speed; this protocol does not require per-packet acknowledgements.
+Send JSON audio events with Base64-encoded PCM. Each append may contain at most one audio second: 48,000 PCM16 bytes or 8,000 G.711 bytes. G.711 format objects contain `type` only; omit `rate`. Wait for `session.updated` before appending a different encoding. Queue and duration budgets normalize G.711 input to the equivalent PCM duration. 200 ms frames are a useful default. Pace audio at recording speed; this protocol does not require per-packet acknowledgements.
 
 ```json
 { "type": "input_audio_buffer.append", "audio": "BASE64_PCM16" }
@@ -61,7 +61,7 @@ A connection accepts 600 seconds of input, lasts 600 wall seconds and expires af
 
 Create client secrets through an authenticated backend. The standard response contains `value`, `expires_at` and the configured session. Secrets are reusable until their 10–7200 second expiration and survive DO recreation through SQLite storage of their hashes/configuration. They authenticate `/v1/realtime`; the permanent key authenticates issuance and file APIs. Each accepted connection has its own session ID and audio state.
 
-References were checked against the [official realtime-transcription guide](https://developers.openai.com/api/docs/guides/realtime-transcription), [session events](https://developers.openai.com/api/reference/resources/realtime) and [client-secret API](https://developers.openai.com/api/reference/resources/realtime/subresources/client_secrets/methods/create). The supported ASR subset uses the model and input settings above. Speech generation, WebRTC, G711, learned noise reduction, semantic VAD and log probabilities are outside this implementation's advertised capabilities.
+References were checked against the [official realtime-transcription guide](https://developers.openai.com/api/docs/guides/realtime-transcription), [session events](https://developers.openai.com/api/reference/resources/realtime) and [client-secret API](https://developers.openai.com/api/reference/resources/realtime/subresources/client_secrets/methods/create). The supported ASR subset uses the model and input settings above. Speech generation, WebRTC, learned noise reduction and semantic VAD are outside this implementation's advertised capabilities.
 
 ## Project legacy protocol
 
@@ -112,3 +112,11 @@ The normal Worker handles authentication and forwarding. Model processing runs i
 [examples/realtime.mjs](../examples/realtime.mjs) uses Node `ws`, reads canonical WAV, sends paced 200 ms PCM frames and prints partial/final results. Set `ASR_BASE_URL` and `ASR_API_KEY`, then run `node examples/realtime.mjs audio.wav`.
 
 [examples/browser-client.mjs](../examples/browser-client.mjs) connects using a ticket and exposes acknowledgement-aware `send`, `finish` and `cancel`. Obtain the ticket through an authenticated backend, keep credentials out of frontend bundles, and configure the origin allowlist for cross-origin HTTP requests. Microphone input must be converted to the advertised mono 16 kHz PCM16 format before sending.
+
+## Optional scores and DSP
+
+Set session `include=["item.input_audio_transcription.logprobs"]` for conditional token scores in delta/completed events. Score arrays concatenate per item, including the EOS tail. The model's score is conditional on the greedy alignment, not a calibrated transcript likelihood. `conversation.item.done` carries the completed item's transcript before its transcription-completed event. Clearing input resets score, resampler and DSP state; failed configuration updates preserve acknowledged settings.
+
+`noise_reduction={"type":"near_field"}` or `far_field` enables a deterministic high-pass/DC-removal filter and smooth adaptive energy gate, default strength 1. `strength` accepts 0–1; omitted properties retain acknowledged settings. Strength 0 is an exact bypass. This is local DSP, not OpenAI's learned filter, and may affect recognition. Default `null` preserves input. It retains constant state across packets and manual/VAD commits, resetting on clear or an accepted settings update.
+
+Existing message/output bounds also apply with scores enabled. Very long unsegmented turns can exceed the 256 KiB per-event limit; use VAD or manual commits to bound final score payloads. Backpressure, deadline and clear/cancel rules are unchanged.
