@@ -6,7 +6,11 @@ The earlier OpenAI protocol additions were verified locally on 2026-12-22 with o
 
 The [OpenAI protocol evidence](evidence/openai-protocol.json) records the dated SDK cases, source/artifact hashes, file-stream cancellation recovery, retained legacy endurance and sampled local resource accounting. Its resource boundary is local workerd, with separate Cloudflare deployment/telemetry scope.
 
-## Current compatibility delivery
+## Current performance delivery
+
+The batch-1 ORT/direct-initializer revision reduces the measured ORT WASM high-water from 72.375 to 40.875 MiB. Fixed-sample local and cloud file timings improve; see the [performance report](performance-optimization.zh-CN.md) for sample counts, model provenance, exact equivalence checks and limits. The temporary-worker GraphQL datasets returned no periodic measurements, so this revision has no newly certified total-isolate cloud peak. All older memory observations below retain their historical scope.
+
+## Previous compatibility delivery
 
 The later 2026-12-22 delivery adds conditional token logprobs, duration usage, real verbose segment metadata, G.711 file/realtime audio, FLAC, OGG/Opus, WebM/Opus and optional deterministic DSP. Local actual-model checks and the deployed Cloudflare checks both validate file JSON/SSE, score-array consistency, G.711, PCM noise reduction and recovery. See the [itemized closure](compatibility-closure.zh-CN.md) and [current evidence](evidence/compatibility-closure.json). Older snapshots below retain their dated scope.
 
@@ -56,7 +60,9 @@ Standard WebSockets intentionally keep acoustic state resident. They consume act
 npm ci
 npm test
 rustup target add wasm32-unknown-unknown
-npm run prepare:models
+python3 -m venv .venv
+.venv/bin/python -m pip install -r scripts/requirements-models.txt
+ASR_MODEL_PYTHON=.venv/bin/python npm run prepare:models
 npm run build
 npm run test:local
 npm run test:features

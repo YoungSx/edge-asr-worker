@@ -1,4 +1,4 @@
-import manifest from '../config/model.json';
+import manifest from '../models/runtime-manifest.json';
 import { StreamingFbank } from './fbank.mjs';
 import { HotwordBias, punctuate } from './text.mjs';
 import { VoiceActivityDetector } from './vad.mjs';
@@ -30,7 +30,9 @@ async function initialize(env) {
       throw new Error('Unexpected vocabulary');
     return { ...sessions, tokens };
   } catch (error) {
-    for (const session of Object.values(sessions)) await session.release();
+    // Direct ORT models retain their backing allocation until session release.
+    // A failed later load must not strand earlier sessions before a retry.
+    await Promise.allSettled(Object.values(sessions).map((session) => session.release()));
     throw error;
   } finally {
     clearTimeout(timer);
@@ -140,10 +142,14 @@ export class StreamingDecoder {
           let logprob;
           try {
             const logits = joined.logit.data,
-              biases = this.bias.next(this.history.slice(2));
-            for (let i = 1; i < logits.length; i++)
-              if (logits[i] + (biases.get(i) ?? 0) > logits[best] + (biases.get(best) ?? 0))
-                best = i;
+              biases = this.bias.phrases.length ? this.bias.next(this.history.slice(2)) : null;
+            if (biases) {
+              for (let i = 1; i < logits.length; i++)
+                if (logits[i] + (biases.get(i) ?? 0) > logits[best] + (biases.get(best) ?? 0))
+                  best = i;
+            } else {
+              for (let i = 1; i < logits.length; i++) if (logits[i] > logits[best]) best = i;
+            }
             if (this.recordProbabilities && best !== 0 && best !== 2)
               logprob = selectedLogProbability(logits, best);
           } finally {

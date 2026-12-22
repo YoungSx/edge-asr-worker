@@ -24,11 +24,16 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r scripts/requirements-models.txt
       - run: npm run prepare:models
       - run: rustup target add wasm32-unknown-unknown
       - run: cargo fmt --manifest-path codecs/Cargo.toml -- --check
       - run: cargo test --locked --manifest-path codecs/Cargo.toml
       - run: npm run build
+      - run: node scripts/build.mjs --model-probe && node scripts/check-model-lifecycle.mjs
       - run: npm run test:local
       - name: Install independent audio reference
         run: |

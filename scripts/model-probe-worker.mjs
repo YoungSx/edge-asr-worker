@@ -2,17 +2,56 @@
 import { DurableObject } from 'cloudflare:workers';
 import { getEngine, transcribe } from '../src/engine.mjs';
 import { loadSession } from '../src/model-assets.mjs';
-import { initializeRuntime, wasmMemoryBytes, ort } from '../src/runtime.mjs';
+import { initializeRuntime, wasmMemoryBytes, ort, getRuntime } from '../src/runtime.mjs';
+import { loadModelSession } from '../src/model-loader.mjs';
 import { decodeAudio } from '../src/codecs.mjs';
 import { decodeWav } from '../src/audio.mjs';
 
 export class ModelProbe extends DurableObject {
   async fetch(request) {
-    const { entries, base, run, exerciseCodec, speechInput } = await request.json();
+    const { entries, base, run, exerciseCodec, speechInput, lifecycle } = await request.json();
     const sessions = [];
     let before = 0;
     try {
       await initializeRuntime();
+      if (lifecycle) {
+        const readings = [],
+          outputs = [];
+        let failures = 0;
+        for (let i = 0; i < 8; i++) {
+          const broken = {
+            fetch: async (url, options) => {
+              const response = await this.env.ASSETS.fetch(url, options);
+              const bytes = new Uint8Array(await response.arrayBuffer());
+              // Preserve ORTM magic but corrupt the root table pointer. Creation
+              // must fail without freeing the direct model buffer twice.
+              bytes.fill(255, 0, 4);
+              return new Response(bytes);
+            },
+          };
+          try {
+            await loadModelSession(broken, lifecycle, undefined, getRuntime(), (view, options) =>
+              ort.InferenceSession.create(view, options),
+            );
+            throw new Error('Corrupt model unexpectedly loaded');
+          } catch (error) {
+            if (String(error).includes('unexpectedly')) throw error;
+            failures++;
+          }
+          const session = await loadSession(this.env.ASSETS, lifecycle, undefined);
+          const input = new ort.Tensor('int64', BigInt64Array.of(-1n, 0n), [1, 2]);
+          try {
+            const result = await session.run({ y: input });
+            outputs.push([...result.decoder_out.data]);
+            result.decoder_out.dispose();
+          } finally {
+            input.dispose();
+            await Promise.all([session.release(), session.release()]);
+          }
+          readings.push(wasmMemoryBytes());
+        }
+        return Response.json({ failures, readings, outputs });
+      }
       if (base) {
         const engine = await getEngine(this.env);
         await transcribe(engine, new Float32Array(16000), undefined, {});

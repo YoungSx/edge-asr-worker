@@ -170,6 +170,8 @@ export function parseOptions(values) {
 export class HotwordBias {
   constructor(tokens, words = [], score = 1.5, param = 'hotwords') {
     this.score = score;
+    this.phrases = [];
+    if (!words.length) return;
     const vocabulary = tokens
       .map((token, id) => [token.replaceAll('▁', ' '), id])
       .filter(([token, id]) => id > 2 && token && !token.startsWith('<'))

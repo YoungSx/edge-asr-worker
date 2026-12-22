@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rename, rm, writeFile, readFile, readdir } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
@@ -60,9 +61,41 @@ async function download(filename, entry) {
 
 await mkdir(assets, { recursive: true });
 for (const model of Object.values(manifest.models)) {
-  const file = await download(model.filename, model);
+  await download(model.filename, model);
+}
+for (const [filename, entry] of Object.entries(manifest.files)) {
+  const file = await download(filename, entry);
+  if (filename === 'tokens.txt') {
+    await pipeline(createReadStream(file), createWriteStream(path.join(assets, filename)));
+  }
+}
+execFileSync(process.env.ASR_MODEL_PYTHON ?? 'python3', ['scripts/optimize-models.py'], {
+  stdio: 'inherit',
+});
+const derived = JSON.parse(await readFile('research/optimized-models/manifest.json', 'utf8'));
+const runtime = {
+  id: manifest.id,
+  revision: manifest.revision,
+  recipe: derived.recipe,
+  models: {},
+};
+const retained = new Set(['tokens.txt', 'manifest.json', 'runtime-manifest.json']);
+for (const [role, model] of Object.entries(derived.models)) {
+  const file = path.join(root, 'research/optimized-models', model.filename);
+  if (!(await matches(file, model)))
+    throw new Error('Derived model failed its recorded hash: ' + role);
+  const entry = { ...model, parts: [] };
+  for (let at = 0; at < model.bytes; at += 16 * 1024 * 1024) {
+    const end = Math.min(model.bytes, at + 16 * 1024 * 1024);
+    const name = `${role}-ort.part${entry.parts.length}`;
+    const hash = createHash('sha256');
+    for await (const chunk of createReadStream(file, { start: at, end: end - 1 }))
+      hash.update(chunk);
+    entry.parts.push({ path: '/' + name, bytes: end - at, sha256: hash.digest('hex') });
+    retained.add(name);
+  }
   let start = 0;
-  for (const part of model.parts) {
+  for (const part of entry.parts) {
     const destination = path.join(assets, part.path.slice(1));
     if (!(await matches(destination, part))) {
       const temporary = destination + '.download';
@@ -80,14 +113,16 @@ for (const model of Object.values(manifest.models)) {
     }
     start += part.bytes;
   }
-  if (start !== model.bytes) throw new Error('Invalid pinned model part sizes');
+  if (start !== model.bytes) throw new Error('Invalid derived model part sizes');
+  runtime.models[role] = entry;
 }
-for (const [filename, entry] of Object.entries(manifest.files)) {
-  const file = await download(filename, entry);
-  if (filename === 'tokens.txt') {
-    await pipeline(createReadStream(file), createWriteStream(path.join(assets, filename)));
-  }
-}
+// models/ is generated exclusively by this script. Do not deploy stale ONNX parts.
+for (const name of await readdir(assets))
+  if (!retained.has(name)) await rm(path.join(assets, name), { recursive: true, force: true });
+await writeFile(
+  path.join(assets, 'runtime-manifest.json'),
+  JSON.stringify(runtime, null, 2) + '\n',
+);
 await writeFile(path.join(assets, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(
   `Prepared ${manifest.id} at ${manifest.revision}; all files verified against pinned SHA256.`,
