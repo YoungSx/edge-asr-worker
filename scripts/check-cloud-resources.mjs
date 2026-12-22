@@ -33,17 +33,34 @@ const invocation = await query(
   `{viewer{accounts(filter:{accountTag:${JSON.stringify(account)}}){durableObjectsInvocationsAdaptiveGroups(limit:5000,filter:{${fields(invocationFilter)}}){dimensions{namespaceId objectId} sum{requests}}}}}`,
 );
 const invocations = invocation.viewer.accounts[0]?.durableObjectsInvocationsAdaptiveGroups ?? [];
-assert.ok(
-  invocations.length > 0 && invocations.length < 5000,
-  'A nontruncated invocation scope is required.',
-);
-const namespaces = [...new Set(invocations.map((row) => row.dimensions.namespaceId))],
-  objects = [...new Set(invocations.map((row) => row.dimensions.objectId))];
+assert.ok(invocations.length < 5000, 'A nontruncated invocation scope is required.');
+let namespaces = [...new Set(invocations.map((row) => row.dimensions.namespaceId))];
+const objects = [...new Set(invocations.map((row) => row.dimensions.objectId))];
+let scopeMethod = 'sampled DO invocations';
+if (!namespaces.length) {
+  // Low-volume new Workers can have no adaptive invocation samples while their
+  // periodic memory samples exist. Resolve their actual namespace bindings.
+  const response = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${account}/workers/scripts/${encodeURIComponent(scriptName)}/settings`,
+    { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(20000) },
+  );
+  const settings = await response.json();
+  if (!response.ok || !settings.success) throw new Error('Worker namespace lookup failed.');
+  namespaces = [
+    ...new Set(
+      settings.result.bindings
+        .filter((binding) => binding.type === 'durable_object_namespace' && binding.namespace_id)
+        .map((binding) => binding.namespace_id),
+    ),
+  ];
+  scopeMethod = 'Worker namespace bindings; all objects in those namespaces';
+}
+assert.ok(namespaces.length > 0, 'A verified namespace scope is required.');
 const filter = {
   datetime_geq: start,
   datetime_leq: end,
   namespaceId_in: namespaces,
-  objectId_in: objects,
+  ...(objects.length ? { objectId_in: objects } : {}),
 };
 const data = await query(
   `{schema:__type(name:"AccountDurableObjectsPeriodicGroupsMax"){fields{name description}} viewer{accounts(filter:{accountTag:${JSON.stringify(account)}}){durableObjectsPeriodicGroups(limit:5000,filter:{${fields(filter)}}){count dimensions{datetimeMinute} max{memoryUsageBytes activeWebsocketConnections} sum{exceededMemoryErrors exceededCpuErrors}}}}}`,
@@ -72,7 +89,13 @@ const report = {
   checkedUtc: new Date().toISOString(),
   source: 'Cloudflare GraphQL durableObjectsPeriodicGroups.max.memoryUsageBytes',
   metricDescription: description,
-  scope: { start, end, namespaceCount: namespaces.length, objectCount: objects.length },
+  scope: {
+    start,
+    end,
+    method: scopeMethod,
+    namespaceCount: namespaces.length,
+    objectCount: objects.length || null,
+  },
   peakIsolateMemoryBytes: peak,
   peakIsolateMemoryMiB: peak / 1048576,
   exceededMemoryErrors: records.reduce((n, r) => n + r.exceededMemoryErrors, 0),

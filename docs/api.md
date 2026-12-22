@@ -1,10 +1,10 @@
 # API
 
-This service implements an OpenAI file-transcription and GA realtime-transcription subset for `zipformer-zh`, with bounded resources and a separately retained project realtime protocol. All endpoints except `/health` require Bearer authentication. Standard realtime also accepts reusable short-lived client secrets; the project realtime endpoint accepts its single-use tickets.
+This service implements an OpenAI file-transcription and GA realtime-transcription subset for `zipformer-zh`, `moonshine-zh` and `moonshine-en`, with bounded resources and a separately retained project realtime protocol. All endpoints except `/health` require Bearer authentication. Standard realtime also accepts reusable short-lived client secrets; the project realtime endpoint accepts its single-use tickets. See [model selection](models.zh-CN.md) for language hints, contextual vocabulary and timestamp differences.
 
 ## Model discovery
 
-Authenticated `GET /v1/models` returns an OpenAI-style list containing `zipformer-zh`. `GET /v1/models/zipformer-zh` returns its model object. Discovery does not initialize the model or reserve inference budget. The `created` timestamp identifies the pinned model's 2023-02-23 release date; `owned_by` identifies this hosting service. Unknown model IDs return 404 with `model_not_found`.
+Authenticated `GET /v1/models` returns an OpenAI-style list containing all three available models. `GET /v1/models/<id>` returns its model object. Discovery does not initialize the model or reserve inference budget. The `created` timestamp identifies each pinned model's version date; `owned_by` identifies this hosting service. Unknown model IDs return 404 with `model_not_found`.
 
 ## `POST /v1/audio/transcriptions`
 
@@ -13,9 +13,9 @@ Send `multipart/form-data`:
 | Field                       | Values                                                                                    |
 | --------------------------- | ----------------------------------------------------------------------------------------- |
 | `file`                      | Required: PCM WAV, FLAC, MP3, AAC/M4A, OGG/Vorbis or Opus, WebM/Opus, raw `.pcm` or G.711 |
-| `model`                     | Required: `zipformer-zh`                                                                  |
-| `language`                  | Optional: `zh`                                                                            |
-| `languages[]`               | Optional language-hint array containing only `zh`; use one language field                 |
+| `model`                     | Required: `zipformer-zh`, `moonshine-zh` or `moonshine-en`                                |
+| `language`                  | Optional: the selected model's language (`zh` or `en`)                                    |
+| `languages[]`               | Optional array containing the selected model's one language; use one hint field           |
 | `keywords[]`                | Vocabulary array, at most 32 phrases / 256 characters, 1–32 per phrase                    |
 | `chunking_strategy`         | Optional `auto`, `null`, or `server_vad` configuration                                    |
 | `response_format`           | `json` (default), `text`, `verbose_json`, `srt`, `vtt`                                    |

@@ -8,6 +8,8 @@ The service supports file transcription, incremental SSE transcripts and **bidir
 
 The Chinese Zipformer 14M int8 upstream weights total **24.13 MiB**; preparation specializes batch size 1 and emits optimized ORT models with retained initializer buffers. See the [performance evidence](docs/performance-optimization.zh-CN.md). This is an experimental service: punctuation is rule-based, timestamps are token emission estimates, and VAD uses energy detection. See [validation](docs/validation.md) for accuracy, resource measurements and evidence boundaries.
 
+The service also offers `moonshine-zh` and `moonshine-en`, using pinned 2026 Moonshine Streaming Tiny packages. They support file, SSE and both realtime protocols, with ten-second internal segments, token commit timestamps and conditional logprobs. Context vocabulary bias is currently available only for Zipformer. See [model selection and validation](docs/models.zh-CN.md).
+
 ## Setup and verification
 
 Use Node.js 24. Full builds require Python 3.13 with the pinned model-conversion dependencies, and Rust with the `wasm32-unknown-unknown` target. Offline unit tests need no model or credentials. Format verification uses host FFmpeg as an independent reference; the deployed service does not run FFmpeg.
@@ -59,7 +61,7 @@ Responses support JSON, text, verbose JSON with emission timestamps, SRT and VTT
 
 Official clients can also pass `languages=["zh"]`, `keywords=["金融动荡"]` and `chunking_strategy="auto"` or a `server_vad` object. Auto chunking normalizes loudness before endpointing. See the [file chunking settings](docs/api.md#file-chunking).
 
-Authenticated `GET /v1/models` advertises `zipformer-zh`. Verbose requests accept `timestamp_granularities[]=word` and/or `segment`. Responses include `X-Request-Id` for diagnostics.
+Authenticated `GET /v1/models` advertises `zipformer-zh`, `moonshine-zh` and `moonshine-en` with their actual capabilities. Verbose requests accept `timestamp_granularities[]=word` and/or `segment`. Responses include `X-Request-Id` for diagnostics.
 
 For incremental results while a file is decoded:
 
@@ -86,7 +88,7 @@ See the [API](docs/api.md), [realtime protocol](docs/realtime.md) and [browser c
 
 | Capability           | Bound                                                                                                     |
 | -------------------- | --------------------------------------------------------------------------------------------------------- |
-| Language/model       | Chinese, `zipformer-zh`                                                                                   |
+| Language/model       | Chinese: `zipformer-zh` / `moonshine-zh`; English: `moonshine-en`                                         |
 | File formats         | PCM WAV, FLAC, MP3, AAC/M4A, OGG/Vorbis/Opus, WebM/Opus, G.711; mono conversion and resampling            |
 | Decoder input        | 8–96 kHz, one or two channels; raw `.pcm` is 16 kHz mono LE PCM16                                         |
 | File duration/body   | 60 decoded seconds; multipart body at most 2 MiB + 16 KiB                                                 |
@@ -97,7 +99,7 @@ See the [API](docs/api.md), [realtime protocol](docs/realtime.md) and [browser c
 | Realtime budget      | Reserve at connection and each additional 60 seconds of audio or active time; ticket issuance also counts |
 | Runtime caps         | ORT WASM 96 MiB; codec WASM 16 MiB; platform total isolate limit includes other resources                 |
 
-Translation, speaker diarization, English models, semantic VAD and forced alignment remain unavailable. File and realtime APIs support real conditional token logprobs; JSON reports duration usage. Standard realtime also accepts G.711 and opt-in deterministic DSP noise reduction. See the [closure and model assessment](docs/compatibility-closure.zh-CN.md). Timestamps are approximate. Evaluate the small model's noise, accent and domain vocabulary accuracy for your application.
+Translation, speaker diarization, semantic VAD and forced alignment remain unavailable. File and realtime APIs support real conditional token logprobs; JSON reports duration usage. Standard realtime also accepts G.711 and opt-in deterministic DSP noise reduction. See the [closure and model assessment](docs/compatibility-closure.zh-CN.md). Timestamps are approximate. Evaluate each model's noise, accent and domain vocabulary accuracy for your application.
 
 ## Development
 

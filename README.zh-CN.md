@@ -8,6 +8,8 @@
 
 当前模型为中文 Zipformer 14M int8，上游权重 **24.13 MiB**；构建时转为 batch=1 的 ORT 图并直接引用权重缓冲，详见[性能优化验收](docs/performance-optimization.zh-CN.md)。项目仍为实验性服务：标点采用规则恢复，时间戳为 token 发射时间，VAD 为能量检测。质量、性能和内存证据及其边界见[验证说明](docs/validation.md)。
 
+另提供 `moonshine-zh` 和 `moonshine-en`，使用 2026 年官方 Moonshine Streaming Tiny 量化部署包。支持文件、SSE 和两套实时协议，内部段最长 10 秒；词汇偏置和时间戳语义与 Zipformer 不同。详见[模型选择与验收](docs/models.zh-CN.md)。
+
 ## 本地运行
 
 需要 Node.js 24；完整构建还需要 Python 3.13、固定模型转换依赖、Rust 和 `wasm32-unknown-unknown` target。离线单元测试不需要模型或 Cloudflare 凭据。多格式验收使用主机 FFmpeg 作为独立参考，服务端不使用 FFmpeg。
@@ -61,7 +63,7 @@ curl --fail-with-body --max-time 60 \
 
 官方 SDK 也可直接传入 `languages=["zh"]`、`keywords=["金融动荡"]` 和 `chunking_strategy="auto"` 或 `server_vad` 对象。自动模式先规范响度再断句，对象模式可设置阈值、前置音频和静音时长。详见[文件断句参数](docs/api.md#file-chunking)。
 
-已鉴权的 `GET /v1/models` 返回可用的 `zipformer-zh`。`verbose_json` 支持 `timestamp_granularities[]=word` 和/或 `segment`，响应提供 `X-Request-Id` 用于诊断。
+已鉴权的 `GET /v1/models` 返回 `zipformer-zh`、`moonshine-zh` 和 `moonshine-en` 及其实际能力。`verbose_json` 支持 `timestamp_granularities[]=word` 和/或 `segment`，响应提供 `X-Request-Id` 用于诊断。
 
 ## 流式调用
 
@@ -90,7 +92,7 @@ node examples/realtime.mjs audio.wav
 
 | 项目       | 支持范围                                                                                             |
 | ---------- | ---------------------------------------------------------------------------------------------------- |
-| 模型与语言 | `zipformer-zh`，中文                                                                                 |
+| 模型与语言 | `zipformer-zh` / `moonshine-zh` 中文，`moonshine-en` 英语                                            |
 | 文件输入   | PCM WAV、FLAC、MP3、AAC/M4A、Vorbis/Opus OGG、WebM/Opus、G.711；自动单声道化及重采样                 |
 | 采样范围   | 解码器支持 8–96 kHz，单声道或双声道；原始 `.pcm` 固定 16 kHz 小端 PCM16                              |
 | 文件上限   | 解码后最多 60 秒；完整 multipart body 最多 2 MiB + 16 KiB                                            |
@@ -101,7 +103,7 @@ node examples/realtime.mjs audio.wav
 | 流式预算   | 连接及每新增 60 秒音频或活跃时间预留一次；申请票据也计一次                                           |
 | WASM       | ORT 封顶 96 MiB，音频解码器封顶 16 MiB；共享 isolate 的总内存另有平台限制                            |
 
-不支持英语模型、翻译、说话人区分、非零 `temperature`、语义 VAD 或强制对齐。文件及实时支持真实条件 token logprobs，JSON 提供音频时长 usage；标准实时还支持 8 kHz G.711 和可选 DSP 降噪。字幕时间戳是近似值。当前小模型在噪声、口音及专有名词上的质量需要按具体应用评估。
+不支持翻译、说话人区分、非零 `temperature`、语义 VAD 或强制对齐。文件及实时支持真实条件 token logprobs，JSON 提供音频时长 usage；标准实时还支持 8 kHz G.711 和可选 DSP 降噪。字幕时间戳是近似值。当前小模型在噪声、口音及专有名词上的质量需要按具体应用评估。
 
 ## 验证与贡献
 

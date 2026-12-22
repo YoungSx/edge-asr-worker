@@ -66,7 +66,7 @@ try {
   const models = await client.models.list();
   assert.deepEqual(
     models.data.map((model) => model.id),
-    ['zipformer-zh'],
+    ['zipformer-zh', 'moonshine-zh', 'moonshine-en'],
   );
   assert.equal((await client.models.retrieve('zipformer-zh')).object, 'model');
   await assert.rejects(

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import sourceManifest from '../config/model.json' with { type: 'json' };
+import moonshineSource from '../config/moonshine.json' with { type: 'json' };
 
 const root = process.cwd();
 const probe = process.argv.includes('--model-probe');
@@ -48,6 +49,50 @@ for (const [role, original] of Object.entries(sourceManifest.models)) {
   }
   if (total !== entry.bytes || whole.digest('hex') !== entry.sha256)
     throw new Error('Derived model differs from manifest');
+}
+const moonshine = JSON.parse(await readFile('models/moonshine-manifest.json', 'utf8'));
+for (const source of moonshineSource.models) {
+  const prepared = moonshine[source.id];
+  if (
+    prepared?.revision !== source.revision ||
+    prepared.catalogRevision !== moonshineSource.catalogRevision ||
+    prepared.language !== source.language
+  )
+    throw new Error('Run prepare:models for the current Moonshine manifest');
+  for (const original of source.files) {
+    if (original.filename.endsWith('.ort')) {
+      const role = original.filename.replace('.ort', '').replace('.', '-');
+      const entry = prepared.models[role];
+      if (
+        entry?.format !== 'ort' ||
+        entry.bytes !== original.bytes ||
+        entry.sha256 !== original.sha256 ||
+        !Array.isArray(entry.parts) ||
+        !entry.parts.length
+      )
+        throw new Error('Invalid Moonshine model provenance');
+      const hash = createHash('sha256');
+      let size = 0;
+      for (const part of entry.parts) {
+        if (!/^\/moonshine-(?:zh|en)-[a-z_-]+\.part\d+$/.test(part.path))
+          throw new Error('Invalid Moonshine asset path');
+        const bytes = await readFile('models' + part.path);
+        if (bytes.length !== part.bytes || digest(bytes) !== part.sha256)
+          throw new Error('Moonshine model part differs from manifest');
+        hash.update(bytes);
+        size += bytes.length;
+      }
+      if (size !== entry.bytes || hash.digest('hex') !== entry.sha256)
+        throw new Error('Moonshine model differs from pinned SHA256');
+    } else {
+      const entry = prepared[original.filename === 'tokenizer.bin' ? 'tokenizer' : 'config'];
+      if (entry?.path !== `/${source.id}-${original.filename}`)
+        throw new Error('Invalid Moonshine metadata path');
+      const bytes = await readFile('models' + entry.path);
+      if (bytes.length !== original.bytes || digest(bytes) !== original.sha256)
+        throw new Error('Moonshine metadata differs from pinned SHA256');
+    }
+  }
 }
 execFileSync(
   'cargo',
@@ -106,12 +151,33 @@ await build({
           const source = await readFile(args.path, 'utf8');
           const free = 'wasm._free(modelDataOffset);';
           if (source.split(free).length !== 2) throw new Error('Pinned model ownership changed');
+          const copy = `        dataByteLength = data.byteLength;
+        rawData = wasm._malloc(dataByteLength);
+        allocs.push(rawData);
+        wasm.HEAPU8.set(new Uint8Array(data.buffer, data.byteOffset, dataByteLength), rawData);`;
+          if (source.split(copy).length !== 2)
+            throw new Error('Pinned CPU tensor ownership changed');
           return {
             loader: 'ts',
-            contents: source.replace(
-              free,
-              "if (options?.extra?.session?.use_ort_model_bytes_directly !== '1') wasm._free(modelDataOffset);",
-            ),
+            contents: source
+              .replace(
+                free,
+                "if (options?.extra?.session?.use_ort_model_bytes_directly !== '1') wasm._free(modelDataOffset);",
+              )
+              .replace(
+                copy,
+                `        dataByteLength = data.byteLength;
+        if (data.buffer === wasm.HEAPU8.buffer ||
+            (data.__edgeAsrWasmPointer === data.byteOffset &&
+             data.buffer instanceof SharedArrayBuffer &&
+             data.byteOffset + dataByteLength <= wasm.HEAPU8.byteLength)) {
+          rawData = data.byteOffset;
+        } else {
+          rawData = wasm._malloc(dataByteLength);
+          allocs.push(rawData);
+          wasm.HEAPU8.set(new Uint8Array(data.buffer, data.byteOffset, dataByteLength), rawData);
+        }`,
+              ),
           };
         });
         b.onLoad({ filter: /ort-wasm-simd-threaded\.mjs$/ }, async (args) => {

@@ -3,7 +3,7 @@ const encoder = new TextEncoder();
 // Project events contain cumulative text; OpenAI deltas contain append-only text.
 export async function* openAiTranscriptEvents(
   events,
-  { punctuation = false, includeLogprobs = false } = {},
+  { punctuation = false, includeLogprobs = false, language = 'zh' } = {},
 ) {
   let text = '';
   let emitted = 0;
@@ -22,12 +22,13 @@ export async function* openAiTranscriptEvents(
         yield { type: 'transcript.text.delta', delta, ...scores(event) };
     } else if (event.type === 'transcription.segment' && punctuation) {
       // Rule punctuation can insert commas into a partial. Commit formatted utterances.
-      text += event.text;
+      const delta = (text && language === 'en' ? ' ' : '') + event.text;
+      text += delta;
       if (event.text) {
         if (includeLogprobs) emitted += (event.logprobs ?? []).length;
         yield {
           type: 'transcript.text.delta',
-          delta: event.text,
+          delta,
           ...(includeLogprobs ? { logprobs: event.logprobs ?? [] } : {}),
         };
       }

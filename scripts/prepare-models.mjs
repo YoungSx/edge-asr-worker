@@ -6,6 +6,7 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import manifest from '../config/model.json' with { type: 'json' };
+import { prepareMoonshine } from './prepare-moonshine.mjs';
 
 const root = process.cwd();
 const source = path.join(root, 'research/upstream');
@@ -117,6 +118,7 @@ for (const [role, model] of Object.entries(derived.models)) {
   runtime.models[role] = entry;
 }
 // models/ is generated exclusively by this script. Do not deploy stale ONNX parts.
+await prepareMoonshine(assets, retained);
 for (const name of await readdir(assets))
   if (!retained.has(name)) await rm(path.join(assets, name), { recursive: true, force: true });
 await writeFile(

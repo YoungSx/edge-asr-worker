@@ -1,0 +1,753 @@
+{
+  "checkedUtc": "2026-12-22T13:53:38.180Z",
+  "models": [
+    "zipformer-zh",
+    "moonshine-zh",
+    "moonshine-en"
+  ],
+  "defaultModel": "zipformer-zh",
+  "moonshineInternalSegmentSeconds": 10,
+  "artifacts": {
+    "index.js": {
+      "sha256": "6dd0455555cd7a192c43600568a67b24e32da242e349cb0798f735b83410fff1"
+    },
+    "ort.wasm": {
+      "sha256": "45eaee27761ad883742a8d4b8fce1538d60ce43b51adf1726fafccc59b8c1a15"
+    },
+    "codecs.wasm": {
+      "sha256": "d152449c5ec346271352b494ccd7c0ac5e92ed050ffc439250d41be5527c7dfb"
+    }
+  },
+  "quality": {
+    "checkedUtc": "2026-12-22T13:21:53.704Z",
+    "scope": "Sequential isolated local workerd runtimes; six fixed FLEURS clips per language, native ORT whole-utterance file reference; no cloud certification",
+    "models": {
+      "zipformer-zh": {
+        "language": "zh",
+        "groups": {
+          "clean": {
+            "clips": 6,
+            "metric": "CER",
+            "units": 224,
+            "edits": 57,
+            "errorRate": 0.2544642857142857,
+            "audioSeconds": 74.58,
+            "wallSeconds": 10.000473990000001,
+            "rtf": 0.1340905603378922
+          },
+          "white_noise_10db": {
+            "clips": 6,
+            "metric": "CER",
+            "units": 224,
+            "edits": 69,
+            "errorRate": 0.3080357142857143,
+            "audioSeconds": 74.58,
+            "wallSeconds": 9.147324170000001,
+            "rtf": 0.12265116881201396
+          }
+        },
+        "wasmBytes": 42860544,
+        "memory": {
+          "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+          "samples": 44,
+          "peak": {
+            "allocated": 27105856,
+            "usedSize": 7255008,
+            "totalSize": 14127104,
+            "embedderHeapUsedSize": 132576,
+            "backingStorageSize": 12846176
+          },
+          "sharedWasmBytes": 42860544,
+          "compiledBytes": 13092575,
+          "accountedMemoryBytes": 83058975,
+          "limitations": [
+            "Shared WASM is omitted by backingStorageSize and added separately.",
+            "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+            "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+          ]
+        },
+        "results": [
+          {
+            "id": "fleurs-0",
+            "group": "clean",
+            "duration": 10.38,
+            "wallMs": 2234.049674,
+            "units": 23,
+            "edits": 1,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-0",
+            "group": "white_noise_10db",
+            "duration": 10.38,
+            "wallMs": 1311.519095,
+            "units": 23,
+            "edits": 2,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-1",
+            "group": "clean",
+            "duration": 8.28,
+            "wallMs": 1024.0916000000007,
+            "units": 21,
+            "edits": 4,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-1",
+            "group": "white_noise_10db",
+            "duration": 8.28,
+            "wallMs": 1036.0349800000004,
+            "units": 21,
+            "edits": 11,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-2",
+            "group": "clean",
+            "duration": 13.86,
+            "wallMs": 1666.024511999999,
+            "units": 37,
+            "edits": 17,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-2",
+            "group": "white_noise_10db",
+            "duration": 13.86,
+            "wallMs": 1685.3296790000004,
+            "units": 37,
+            "edits": 21,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-3",
+            "group": "clean",
+            "duration": 15.42,
+            "wallMs": 1870.4672339999997,
+            "units": 83,
+            "edits": 20,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-3",
+            "group": "white_noise_10db",
+            "duration": 15.42,
+            "wallMs": 1832.2123410000004,
+            "units": 83,
+            "edits": 24,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-4",
+            "group": "clean",
+            "duration": 12.9,
+            "wallMs": 1547.7489220000007,
+            "units": 31,
+            "edits": 4,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-4",
+            "group": "white_noise_10db",
+            "duration": 12.9,
+            "wallMs": 1582.2754209999985,
+            "units": 31,
+            "edits": 5,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-5",
+            "group": "clean",
+            "duration": 13.74,
+            "wallMs": 1658.0920480000023,
+            "units": 29,
+            "edits": 11,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-5",
+            "group": "white_noise_10db",
+            "duration": 13.74,
+            "wallMs": 1699.9526540000006,
+            "units": 29,
+            "edits": 6,
+            "nonempty": true
+          }
+        ],
+        "silenceEmpty": true
+      },
+      "moonshine-zh": {
+        "language": "zh",
+        "groups": {
+          "clean": {
+            "clips": 6,
+            "metric": "CER",
+            "units": 224,
+            "edits": 27,
+            "errorRate": 0.12053571428571429,
+            "audioSeconds": 74.58,
+            "wallSeconds": 24.901206988000013,
+            "rtf": 0.3338858539554842
+          },
+          "white_noise_10db": {
+            "clips": 6,
+            "metric": "CER",
+            "units": 224,
+            "edits": 95,
+            "errorRate": 0.42410714285714285,
+            "audioSeconds": 74.58,
+            "wallSeconds": 23.552872361999995,
+            "rtf": 0.3158068163314561
+          }
+        },
+        "wasmBytes": 71958528,
+        "memory": {
+          "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+          "samples": 83,
+          "peak": {
+            "allocated": 34685155,
+            "usedSize": 9507376,
+            "totalSize": 15437824,
+            "embedderHeapUsedSize": 200752,
+            "backingStorageSize": 19046579
+          },
+          "sharedWasmBytes": 71958528,
+          "compiledBytes": 13092575,
+          "accountedMemoryBytes": 119736258,
+          "limitations": [
+            "Shared WASM is omitted by backingStorageSize and added separately.",
+            "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+            "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+          ]
+        },
+        "results": [
+          {
+            "id": "fleurs-0",
+            "group": "clean",
+            "duration": 10.38,
+            "wallMs": 4327.793241000003,
+            "units": 23,
+            "edits": 0,
+            "nonempty": true,
+            "nativeTokenEdits": 1,
+            "nativeTextEdits": 0,
+            "nativeTextMatch": true
+          },
+          {
+            "id": "fleurs-0",
+            "group": "white_noise_10db",
+            "duration": 10.38,
+            "wallMs": 3032.9008360000007,
+            "units": 23,
+            "edits": 18,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-1",
+            "group": "clean",
+            "duration": 8.28,
+            "wallMs": 2507.261118999999,
+            "units": 21,
+            "edits": 3,
+            "nonempty": true,
+            "nativeTokenEdits": 0,
+            "nativeTextEdits": 0,
+            "nativeTextMatch": true
+          },
+          {
+            "id": "fleurs-1",
+            "group": "white_noise_10db",
+            "duration": 8.28,
+            "wallMs": 2377.0151069999993,
+            "units": 21,
+            "edits": 14,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-2",
+            "group": "clean",
+            "duration": 13.86,
+            "wallMs": 4469.345276,
+            "units": 37,
+            "edits": 3,
+            "nonempty": true,
+            "nativeTokenEdits": 0,
+            "nativeTextEdits": 0,
+            "nativeTextMatch": true
+          },
+          {
+            "id": "fleurs-2",
+            "group": "white_noise_10db",
+            "duration": 13.86,
+            "wallMs": 4403.302712999997,
+            "units": 37,
+            "edits": 14,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-3",
+            "group": "clean",
+            "duration": 15.42,
+            "wallMs": 5279.555617000005,
+            "units": 83,
+            "edits": 12,
+            "nonempty": true,
+            "nativeTokenEdits": 0,
+            "nativeTextEdits": 0,
+            "nativeTextMatch": true
+          },
+          {
+            "id": "fleurs-3",
+            "group": "white_noise_10db",
+            "duration": 15.42,
+            "wallMs": 5370.1062600000005,
+            "units": 83,
+            "edits": 22,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-4",
+            "group": "clean",
+            "duration": 12.9,
+            "wallMs": 4020.592708999997,
+            "units": 31,
+            "edits": 4,
+            "nonempty": true,
+            "nativeTokenEdits": 6,
+            "nativeTextEdits": 4,
+            "nativeTextMatch": false
+          },
+          {
+            "id": "fleurs-4",
+            "group": "white_noise_10db",
+            "duration": 12.9,
+            "wallMs": 4119.600296000004,
+            "units": 31,
+            "edits": 17,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-5",
+            "group": "clean",
+            "duration": 13.74,
+            "wallMs": 4296.659026000008,
+            "units": 29,
+            "edits": 5,
+            "nonempty": true,
+            "nativeTokenEdits": 0,
+            "nativeTextEdits": 0,
+            "nativeTextMatch": true
+          },
+          {
+            "id": "fleurs-5",
+            "group": "white_noise_10db",
+            "duration": 13.74,
+            "wallMs": 4249.947149999993,
+            "units": 29,
+            "edits": 10,
+            "nonempty": true
+          }
+        ],
+        "silenceEmpty": true
+      },
+      "moonshine-en": {
+        "language": "en",
+        "groups": {
+          "clean": {
+            "clips": 6,
+            "metric": "WER",
+            "units": 123,
+            "edits": 20,
+            "errorRate": 0.16260162601626016,
+            "audioSeconds": 52.28,
+            "wallSeconds": 19.645946823999985,
+            "rtf": 0.37578322157612826
+          },
+          "white_noise_10db": {
+            "clips": 6,
+            "metric": "WER",
+            "units": 123,
+            "edits": 53,
+            "errorRate": 0.43089430894308944,
+            "audioSeconds": 52.28,
+            "wallSeconds": 19.270878126999975,
+            "rtf": 0.3686089924827845
+          }
+        },
+        "wasmBytes": 90636288,
+        "memory": {
+          "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+          "samples": 93,
+          "peak": {
+            "allocated": 44334286,
+            "usedSize": 15183664,
+            "totalSize": 18198528,
+            "embedderHeapUsedSize": 1677672,
+            "backingStorageSize": 24458086
+          },
+          "sharedWasmBytes": 90636288,
+          "compiledBytes": 13092575,
+          "accountedMemoryBytes": 148063149,
+          "limitations": [
+            "Shared WASM is omitted by backingStorageSize and added separately.",
+            "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+            "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+          ]
+        },
+        "results": [
+          {
+            "id": "fleurs-en-0",
+            "group": "clean",
+            "duration": 10.56,
+            "wallMs": 4729.045110999999,
+            "units": 19,
+            "edits": 3,
+            "nonempty": true,
+            "nativeTokenEdits": 0,
+            "nativeTextEdits": 0,
+            "nativeTextMatch": false
+          },
+          {
+            "id": "fleurs-en-0",
+            "group": "white_noise_10db",
+            "duration": 10.56,
+            "wallMs": 3863.2336300000024,
+            "units": 19,
+            "edits": 6,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-en-1",
+            "group": "clean",
+            "duration": 8.76,
+            "wallMs": 3118.8329349999985,
+            "units": 21,
+            "edits": 3,
+            "nonempty": true,
+            "nativeTokenEdits": 6,
+            "nativeTextEdits": 5,
+            "nativeTextMatch": false
+          },
+          {
+            "id": "fleurs-en-1",
+            "group": "white_noise_10db",
+            "duration": 8.76,
+            "wallMs": 3325.5970529999904,
+            "units": 21,
+            "edits": 11,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-en-2",
+            "group": "clean",
+            "duration": 11.46,
+            "wallMs": 4414.785545999999,
+            "units": 33,
+            "edits": 8,
+            "nonempty": true,
+            "nativeTokenEdits": 1,
+            "nativeTextEdits": 3,
+            "nativeTextMatch": false
+          },
+          {
+            "id": "fleurs-en-2",
+            "group": "white_noise_10db",
+            "duration": 11.46,
+            "wallMs": 4483.177667999989,
+            "units": 33,
+            "edits": 12,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-en-3",
+            "group": "clean",
+            "duration": 5.76,
+            "wallMs": 1982.6696079999965,
+            "units": 15,
+            "edits": 1,
+            "nonempty": true,
+            "nativeTokenEdits": 0,
+            "nativeTextEdits": 0,
+            "nativeTextMatch": true
+          },
+          {
+            "id": "fleurs-en-3",
+            "group": "white_noise_10db",
+            "duration": 5.76,
+            "wallMs": 2008.5500429999956,
+            "units": 15,
+            "edits": 1,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-en-4",
+            "group": "clean",
+            "duration": 4.32,
+            "wallMs": 1552.9861199999868,
+            "units": 15,
+            "edits": 4,
+            "nonempty": true,
+            "nativeTokenEdits": 1,
+            "nativeTextEdits": 3,
+            "nativeTextMatch": false
+          },
+          {
+            "id": "fleurs-en-4",
+            "group": "white_noise_10db",
+            "duration": 4.32,
+            "wallMs": 1615.9127299999964,
+            "units": 15,
+            "edits": 18,
+            "nonempty": true
+          },
+          {
+            "id": "fleurs-en-5",
+            "group": "clean",
+            "duration": 11.42,
+            "wallMs": 3847.6275040000037,
+            "units": 20,
+            "edits": 1,
+            "nonempty": true,
+            "nativeTokenEdits": 0,
+            "nativeTextEdits": 0,
+            "nativeTextMatch": true
+          },
+          {
+            "id": "fleurs-en-5",
+            "group": "white_noise_10db",
+            "duration": 11.42,
+            "wallMs": 3974.4070030000003,
+            "units": 20,
+            "edits": 5,
+            "nonempty": true
+          }
+        ],
+        "silenceEmpty": true
+      }
+    }
+  },
+  "validation": {
+    "unitTests": 62,
+    "localProtocolChecks": [
+      {
+        "check": "model-discovery"
+      },
+      {
+        "check": "file-and-model-switch",
+        "model": "moonshine-zh",
+        "wasmBytes": 71958528
+      },
+      {
+        "check": "file-and-model-switch",
+        "model": "moonshine-en",
+        "wasmBytes": 86376448
+      },
+      {
+        "check": "file-and-model-switch",
+        "model": "zipformer-zh",
+        "wasmBytes": 86376448
+      },
+      {
+        "check": "file-and-model-switch",
+        "model": "moonshine-en",
+        "wasmBytes": 86376448
+      },
+      {
+        "check": "sse-append-only-and-logprobs",
+        "model": "moonshine-zh",
+        "firstPartialMs": 869.1510579999995,
+        "doneMs": 2796.557049000001
+      },
+      {
+        "check": "raw-realtime-completion",
+        "model": "moonshine-zh",
+        "partials": 4
+      },
+      {
+        "check": "sse-append-only-and-logprobs",
+        "model": "moonshine-en",
+        "firstPartialMs": 1461.0724760000012,
+        "doneMs": 3577.5625
+      },
+      {
+        "check": "raw-realtime-completion",
+        "model": "moonshine-en",
+        "partials": 3
+      },
+      {
+        "check": "openai-realtime-english-completion"
+      },
+      {
+        "check": "cancel-recovery-and-silence",
+        "recoveryMs": 1694.3333930000008
+      },
+      {
+        "check": "capability-rejection",
+        "param": "language"
+      },
+      {
+        "check": "capability-rejection",
+        "param": "keywords"
+      }
+    ],
+    "cloudProtocolChecks": [
+      {
+        "check": "model-discovery"
+      },
+      {
+        "check": "file-and-model-switch",
+        "model": "moonshine-zh",
+        "wasmBytes": 71958528
+      },
+      {
+        "check": "file-and-model-switch",
+        "model": "moonshine-en",
+        "wasmBytes": 86376448
+      },
+      {
+        "check": "file-and-model-switch",
+        "model": "zipformer-zh",
+        "wasmBytes": 86376448
+      },
+      {
+        "check": "file-and-model-switch",
+        "model": "moonshine-en",
+        "wasmBytes": 86376448
+      },
+      {
+        "check": "sse-append-only-and-logprobs",
+        "model": "moonshine-zh",
+        "firstPartialMs": 904.6749599999994,
+        "doneMs": 1753.344490999999
+      },
+      {
+        "check": "raw-realtime-completion",
+        "model": "moonshine-zh",
+        "partials": 4
+      },
+      {
+        "check": "sse-append-only-and-logprobs",
+        "model": "moonshine-en",
+        "firstPartialMs": 1272.517396000001,
+        "doneMs": 2171.8282440000003
+      },
+      {
+        "check": "raw-realtime-completion",
+        "model": "moonshine-en",
+        "partials": 3
+      },
+      {
+        "check": "openai-realtime-english-completion"
+      },
+      {
+        "check": "cancel-recovery-and-silence",
+        "recoveryMs": 1941.7673369999975
+      },
+      {
+        "check": "capability-rejection",
+        "param": "language"
+      },
+      {
+        "check": "capability-rejection",
+        "param": "keywords"
+      }
+    ],
+    "cloudLongRequests": [
+      {
+        "model": "moonshine-zh",
+        "streaming": false,
+        "status": 200,
+        "wallMs": 10198.023668,
+        "duration": 60,
+        "segments": 6,
+        "wasmBytes": 86376448,
+        "events": 0,
+        "resultSha256": "eaaab6987712a44d346916a2911edc0515e8ea8fa520f9b419ad111d7cd3b76d"
+      },
+      {
+        "model": "moonshine-zh",
+        "streaming": true,
+        "status": 200,
+        "wallMs": 5128.600363,
+        "wasmBytes": 0,
+        "events": 17,
+        "resultSha256": "b0b735efe04f6f56783322e61306242da7d48982d24ba9bfd8f45f5d844db829"
+      },
+      {
+        "model": "moonshine-en",
+        "streaming": false,
+        "status": 200,
+        "wallMs": 11568.194809999999,
+        "duration": 60,
+        "segments": 6,
+        "wasmBytes": 86376448,
+        "events": 0,
+        "resultSha256": "21de7944dd6bd42de75a884eafec4c4706c5ba2a06b798bea0016cd7aebcc770"
+      },
+      {
+        "model": "moonshine-en",
+        "streaming": true,
+        "status": 200,
+        "wallMs": 8372.397928000002,
+        "wasmBytes": 0,
+        "events": 18,
+        "resultSha256": "0ddc812e7181d84835fae2762b8ae1f6eb5468fed746e2fe52c45c34d128e522"
+      }
+    ],
+    "observedWasmPeakBytes": 86376448
+  },
+  "cloudResources": {
+    "checkedUtc": "2026-12-22T13:52:12.508Z",
+    "source": "Cloudflare GraphQL durableObjectsPeriodicGroups.max.memoryUsageBytes",
+    "metricDescription": "Maximum isolate memory usage reported by Durable Object periodic metrics - bytes",
+    "scope": {
+      "start": "2026-12-22T13:46:00.000Z",
+      "end": "2026-12-22T13:52:11.507Z",
+      "method": "sampled DO invocations",
+      "namespaceCount": 1,
+      "objectCount": 1
+    },
+    "peakIsolateMemoryBytes": 114447884,
+    "peakIsolateMemoryMiB": 109.1460075378418,
+    "exceededMemoryErrors": 0,
+    "exceededCpuErrors": 0,
+    "records": [
+      {
+        "minute": "2026-12-22T13:49:00Z",
+        "measurements": 1,
+        "peakIsolateMemoryBytes": 114447884,
+        "maxActiveWebSockets": 1,
+        "exceededCpuErrors": 0,
+        "exceededMemoryErrors": 0
+      }
+    ],
+    "limitations": [
+      "Observed periodic platform peak in the selected audit interval; unsampled transients are not measured.",
+      "Scope follows DO namespaces/objects used by this Worker; periodic metrics do not expose script versions.",
+      "Use a period in which the deployed source and runtime artifacts are known and unchanged."
+    ]
+  },
+  "limitations": [
+    "Six fixed FLEURS clips per language; not a production accuracy guarantee.",
+    "The native reference drives the same incremental acoustic windows; CPU and WASM may produce different tokens. Per-clip differences remain in the quality report.",
+    "Local sampled accounting is not the Cloudflare isolate metric.",
+    "The final trial deployment resource window contains one periodic measurement and does not cover unsampled transients.",
+    "File and live decoding can differ; internal segment boundaries may affect words across a boundary."
+  ],
+  "production": {
+    "deployed": true,
+    "modelDiscoveryVerified": true,
+    "models": [
+      "zipformer-zh",
+      "moonshine-zh",
+      "moonshine-en"
+    ],
+    "budgetRestored": {
+      "DAILY_ATTEMPTS": "100",
+      "DAILY_RESERVED_SECONDS": "6000"
+    },
+    "inferenceConfirmation": "Blocked by the existing exhausted daily budget; identical code passed the independent Cloudflare deployment acceptance. No persisted counters were reset."
+  }
+}

@@ -23,6 +23,8 @@
     "test:stability": "node scripts/run-stability.mjs",
     "prepare:benchmark": "node scripts/prepare-benchmark.mjs",
     "benchmark": "node scripts/run-benchmark.mjs",
+    "benchmark:models": "node scripts/run-model-benchmark.mjs",
+    "test:models": "node scripts/run-model-integration.mjs",
     "test:cloud:features": "node scripts/run-cloud-features.mjs",
     "check:cloud:resources": "node scripts/check-cloud-resources.mjs",
     "test:endurance": "node scripts/run-realtime-endurance.mjs",

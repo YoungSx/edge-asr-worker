@@ -1,7 +1,10 @@
 import { ApiError } from './errors.mjs';
 import { parseVadConfig } from './vad.mjs';
+import { resolveModel, validateModelLanguage, unsupportedCapability } from './capabilities.mjs';
 
 export function parseOptions(values) {
+  const selected = resolveModel(values.model);
+  validateModelLanguage(selected, values.language);
   const format = values.response_format ?? 'json';
   if (!['json', 'text', 'verbose_json', 'srt', 'vtt'].includes(format))
     throw new ApiError(400, 'Unsupported response_format.', 'invalid_parameter', 'response_format');
@@ -120,6 +123,11 @@ export function parseOptions(values) {
       'invalid_parameter',
       vocabularyParam,
     );
+  if (selected.capabilities.contextual_biasing === false && (hotwords.length || prompt.length))
+    throw unsupportedCapability(
+      'Contextual vocabulary is unavailable for this model.',
+      prompt ? 'prompt' : vocabularyParam,
+    );
   const score = Number(values.hotword_score ?? 1.5);
   if (!Number.isFinite(score) || score < 0 || score > 3)
     throw new ApiError(
@@ -152,6 +160,8 @@ export function parseOptions(values) {
   if (chunking !== undefined && chunking !== null)
     vadConfig = parseVadConfig(chunking === 'auto' ? {} : chunking);
   return {
+    model: selected.id,
+    language: selected.capabilities.languages[0],
     format,
     includeLogprobs: include.includes('logprobs'),
     hotwords,
@@ -213,8 +223,9 @@ export class HotwordBias {
     return scores;
   }
 }
-export function punctuate(text) {
+export function punctuate(text, language = 'zh') {
   if (!text) return '';
+  if (language === 'en') return /[.!?]$/u.test(text) ? text : text + '.';
   const body = text.replace(/([\p{Script=Han}])(?=但是|不过|因此|然后|首先|其次|最后)/gu, '$1，');
   return /[。！？!?]$/u.test(body)
     ? body
@@ -243,7 +254,7 @@ export function captions(result) {
       });
     }
   }
-  if (result.punctuation) for (const cue of cues) cue.text = punctuate(cue.text);
+  if (result.punctuation) for (const cue of cues) cue.text = punctuate(cue.text, result.language);
   return cues;
 }
 export function formatTranscript(result, format, timestampGranularities) {
@@ -261,7 +272,7 @@ export function formatTranscript(result, format, timestampGranularities) {
       body: JSON.stringify({
         task: 'transcribe',
         text: result.text,
-        language: 'zh',
+        language: result.language ?? 'zh',
         duration: result.duration,
         ...(result.usage ? { usage: result.usage } : {}),
         ...(timestampGranularities === undefined || timestampGranularities.includes('segment')
@@ -270,9 +281,9 @@ export function formatTranscript(result, format, timestampGranularities) {
         ...(timestampGranularities?.includes('word')
           ? { words: result.segments.flatMap((segment) => segment.words) }
           : {}),
-        timestamp_kind: 'token_emission',
+        timestamp_kind: result.timestampKind ?? 'token_emission',
         punctuation_mode: result.punctuation ? 'rule_based' : 'none',
-        logprob_kind: 'greedy_alignment_conditional',
+        logprob_kind: result.logprobKind ?? 'greedy_alignment_conditional',
       }),
       contentType: 'application/json; charset=utf-8',
     };

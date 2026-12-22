@@ -1,5 +1,6 @@
 import { ApiError, errorBody } from './errors.mjs';
 import { parseOptions } from './text.mjs';
+import { resolveModel, validateModelLanguage } from './capabilities.mjs';
 import { VoiceActivityDetector, DEFAULT_VAD_CONFIG, parseVadConfig } from './vad.mjs';
 import { RealtimeResampler } from './resampler.mjs';
 import { decodeG711 } from './g711.mjs';
@@ -84,29 +85,46 @@ export function parseTranscriptionSession(update, current = defaultTranscription
           'session.audio.input.transcription',
         );
         const transcription = { ...next.audio.input.transcription, ...input.transcription };
-        if (transcription.model !== 'zipformer-zh')
-          throw invalid(
-            'Use model=zipformer-zh.',
-            'session.audio.input.transcription.model',
-            'invalid_model',
-          );
+        if (input.transcription.languages !== undefined) delete transcription.language;
+        if (input.transcription.language !== undefined) delete transcription.languages;
+        const selected = resolveModel(
+          transcription.model,
+          'session.audio.input.transcription.model',
+        );
+        if (
+          input.transcription.model !== undefined &&
+          input.transcription.model !== next.audio.input.transcription.model &&
+          input.transcription.language === undefined &&
+          input.transcription.languages === undefined
+        ) {
+          transcription.language = selected.capabilities.languages[0];
+          delete transcription.languages;
+        }
         if (
           input.transcription.language !== undefined &&
           input.transcription.languages !== undefined
         )
           throw invalid('Send one language hint.', 'session.audio.input.transcription');
-        if (transcription.language !== undefined && transcription.language !== 'zh')
-          throw invalid('Only zh is supported.', 'session.audio.input.transcription.language');
+        validateModelLanguage(
+          selected,
+          transcription.language,
+          'session.audio.input.transcription.language',
+        );
         if (
           transcription.languages !== undefined &&
           (!Array.isArray(transcription.languages) ||
             transcription.languages.length !== 1 ||
-            transcription.languages[0] !== 'zh')
+            transcription.languages[0] !== selected.capabilities.languages[0])
         )
-          throw invalid('Only ["zh"] is supported.', 'session.audio.input.transcription.languages');
-        if (input.transcription.languages !== undefined) delete transcription.language;
-        if (input.transcription.language !== undefined) delete transcription.languages;
-        parseOptions({ prompt: transcription.prompt, keywords: transcription.keywords });
+          throw invalid(
+            `Only ["${selected.capabilities.languages[0]}"] is supported.`,
+            'session.audio.input.transcription.languages',
+          );
+        parseOptions({
+          model: transcription.model,
+          prompt: transcription.prompt,
+          keywords: transcription.keywords,
+        });
         next.audio.input.transcription = transcription;
       }
       if (input.turn_detection !== undefined) {
@@ -324,6 +342,7 @@ export function openOpenAiRealtime(
   const ensureTranscriber = async (settings = configuration) => {
     if (transcriber) return;
     const options = parseOptions({
+      model: settings.audio.input.transcription.model,
       prompt: settings.audio.input.transcription.prompt,
       keywords: settings.audio.input.transcription.keywords,
       include: settings.include?.length ? ['logprobs'] : [],
