@@ -66,7 +66,7 @@ assert.ok(hotBody.text.includes('金融动荡'));
 assert.match(hotBody.text, /[。？]$/u);
 record('hotword-punctuation', { text: hotBody.text });
 const start = performance.now(),
-  response = await post(wav, '0.wav', { stream: true });
+  response = await post(wav, '0.wav', { stream: true, stream_format: 'legacy' });
 assert.equal(response.status, 200);
 assert.match(response.headers.get('content-type'), /event-stream/);
 const reader = response.body.getReader(),
@@ -105,7 +105,7 @@ assert.ok(
   'SSE partial text must reach the client before inference completes',
 );
 record('sse', { partials, firstPartialMs, doneMs, text: final.text });
-const cancelResponse = await post(wav, '0.wav', { stream: true }),
+const cancelResponse = await post(wav, '0.wav', { stream: true, stream_format: 'legacy' }),
   cancelReader = cancelResponse.body.getReader();
 await cancelReader.read();
 await cancelReader.cancel();

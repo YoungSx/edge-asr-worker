@@ -6,6 +6,8 @@ import { decodeWav } from '../src/audio.mjs';
 import { speechFixtures } from './speech-fixtures.mjs';
 import { createAudioDecoder } from '../src/codec-adapter.mjs';
 import { characterDistance } from './compare.mjs';
+import OpenAI, { toFile } from 'openai';
+import { setTimeout as delay } from 'node:timers/promises';
 await mkdir('test/output/formats', { recursive: true });
 const mf = localWorker({
     bindings: {
@@ -39,9 +41,106 @@ try {
     headers: { Origin: 'https://client.example' },
   });
   assert.equal(unauthorized.status, 401);
+  assert.ok(unauthorized.headers.get('X-Request-Id'));
+  assert.match(unauthorized.headers.get('Access-Control-Expose-Headers'), /X-Request-Id/);
   record('cors-auth', { preflight: 204, denied: 403, unauthorized: 401 });
   const wav = await readFile('research/upstream/test_wavs/0.wav'),
     expected = speechFixtures[0].text;
+  const client = new OpenAI({
+    apiKey: 'local-key',
+    baseURL: 'https://asr.test/v1',
+    maxRetries: 0,
+    fetch: async (input, init) => {
+      const request = new Request(input, init);
+      // The SDK probes the fetch implementation's native FormData support.
+      if (request.url.startsWith('data:')) return fetch(request);
+      return mf.dispatchFetch(request.url, {
+        method: request.method,
+        headers: Object.fromEntries(request.headers),
+        body: request.method === 'GET' ? undefined : await request.arrayBuffer(),
+        signal: request.signal,
+      });
+    },
+  });
+  const models = await client.models.list();
+  assert.deepEqual(
+    models.data.map((model) => model.id),
+    ['zipformer-zh'],
+  );
+  assert.equal((await client.models.retrieve('zipformer-zh')).object, 'model');
+  await assert.rejects(
+    client.models.retrieve('unknown'),
+    (error) => error.status === 404 && error.code === 'model_not_found',
+  );
+  const { data: sdkResult, response: sdkResponse } = await client.audio.transcriptions
+    .create({
+      file: await toFile(wav, '0.wav'),
+      model: 'zipformer-zh',
+    })
+    .withResponse();
+  assert.equal(sdkResult.text, expected);
+  assert.ok(sdkResponse.headers.get('X-Request-Id'));
+  const timestampResult = await client.audio.transcriptions.create({
+    file: await toFile(wav, '0.wav'),
+    model: 'zipformer-zh',
+    response_format: 'verbose_json',
+    timestamp_granularities: ['word', 'segment'],
+  });
+  assert.equal(timestampResult.text, expected);
+  assert.ok(timestampResult.words.length > 0);
+  assert.deepEqual(
+    timestampResult.words,
+    timestampResult.segments.flatMap((segment) => segment.words),
+  );
+  const sdkEvents = await Array.fromAsync(
+    await client.audio.transcriptions.create({
+      file: await toFile(wav, '0.wav'),
+      model: 'zipformer-zh',
+      stream: true,
+    }),
+  );
+  assert.ok(sdkEvents.length > 2);
+  assert.ok(sdkEvents.slice(0, -1).every((event) => event.type === 'transcript.text.delta'));
+  assert.equal(sdkEvents.at(-1).type, 'transcript.text.done');
+  assert.equal(sdkEvents.at(-1).text, expected);
+  assert.equal(
+    sdkEvents
+      .slice(0, -1)
+      .map((event) => event.delta)
+      .join(''),
+    expected,
+  );
+  const sdkCancelled = await client.audio.transcriptions.create({
+    file: await toFile(wav, '0.wav'),
+    model: 'zipformer-zh',
+    stream: true,
+  });
+  const sdkIterator = sdkCancelled[Symbol.asyncIterator]();
+  assert.equal((await sdkIterator.next()).value.type, 'transcript.text.delta');
+  await sdkIterator.return();
+  const recoveryStarted = performance.now();
+  let sdkRecovered;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      sdkRecovered = await client.audio.transcriptions.create({
+        file: await toFile(wav, '0.wav'),
+        model: 'zipformer-zh',
+      });
+      break;
+    } catch (error) {
+      // HTTP disconnect propagation can outlive the SDK iterator's return.
+      if (error.status !== 429 || error.code !== 'engine_busy' || attempt === 2) throw error;
+      await delay(Math.min(1000, Number(error.headers.get('Retry-After') ?? 1) * 1000));
+    }
+  }
+  assert.equal(sdkRecovered.text, expected);
+  record('openai-sdk', {
+    model: models.data[0].id,
+    timestampWords: timestampResult.words.length,
+    streamEvents: sdkEvents.length,
+    cancellationRecovery: true,
+    cancellationRecoveryMs: performance.now() - recoveryStarted,
+  });
   for (const format of ['verbose_json', 'srt', 'vtt']) {
     const response = await upload(mf, wav, '0.wav', { response_format: format });
     const body = await response.text();
@@ -132,7 +231,7 @@ try {
       text: JSON.parse(body).text,
     });
   }
-  const stream = await upload(mf, wav, '0.wav', { stream: true });
+  const stream = await upload(mf, wav, '0.wav', { stream: true, stream_format: 'legacy' });
   assert.match(stream.headers.get('Content-Type'), /event-stream/);
   const reader = stream.body.getReader(),
     decoder = new TextDecoder();
@@ -149,7 +248,7 @@ try {
   assert.ok(reads > 2);
   assert.ok(text.includes(expected));
   record('sse', { reads });
-  const cancelledStream = await upload(mf, wav, '0.wav', { stream: true });
+  const cancelledStream = await upload(mf, wav, '0.wav', { stream: true, stream_format: 'legacy' });
   const cancelledReader = cancelledStream.body.getReader();
   await cancelledReader.read();
   await cancelledReader.cancel();
@@ -178,6 +277,30 @@ try {
     duration: result.duration,
     segments: result.segments.length,
     text: result.text,
+  });
+  const punctuatedEvents = await Array.fromAsync(
+    await client.audio.transcriptions.create({
+      file: await toFile(long, 'long.pcm'),
+      model: 'zipformer-zh',
+      stream: true,
+      stream_format: 'openai',
+      vad: true,
+      punctuation: true,
+    }),
+  );
+  assert.equal(punctuatedEvents.at(-1).type, 'transcript.text.done');
+  assert.ok(punctuatedEvents.length >= 3);
+  assert.equal(
+    punctuatedEvents
+      .slice(0, -1)
+      .map((event) => event.delta)
+      .join(''),
+    punctuatedEvents.at(-1).text,
+  );
+  assert.match(punctuatedEvents.at(-1).text, /[。？]$/u);
+  record('openai-sse-punctuation', {
+    events: punctuatedEvents.length,
+    text: punctuatedEvents.at(-1).text,
   });
   const silence = await (
     await upload(mf, new Uint8Array(30 * 16000 * 2), 'silence.pcm', { vad: true })

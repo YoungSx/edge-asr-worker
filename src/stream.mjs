@@ -1,6 +1,28 @@
 import { errorBody } from './errors.mjs';
 const encoder = new TextEncoder();
-// The client must require transcription.done; EOF alone is not success.
+// Project events contain cumulative text; OpenAI deltas contain append-only text.
+export async function* openAiTranscriptEvents(events, { punctuation = false } = {}) {
+  let text = '';
+  for await (const event of events) {
+    if (event.type === 'transcription.partial' && !punctuation) {
+      if (!event.text.startsWith(text)) throw new Error('Transcript revised an emitted prefix.');
+      const delta = event.text.slice(text.length);
+      text = event.text;
+      if (delta) yield { type: 'transcript.text.delta', delta };
+    } else if (event.type === 'transcription.segment' && punctuation) {
+      // Rule punctuation can insert commas into a partial. Commit formatted utterances.
+      text += event.text;
+      if (event.text) yield { type: 'transcript.text.delta', delta: event.text };
+    } else if (event.type === 'transcription.done') {
+      if (!event.text.startsWith(text)) throw new Error('Transcript revised an emitted prefix.');
+      const delta = event.text.slice(text.length);
+      if (delta) yield { type: 'transcript.text.delta', delta };
+      yield { type: 'transcript.text.done', text: event.text };
+    }
+  }
+}
+
+// The client must require its protocol's done event; EOF alone is not success.
 export function eventStream(iterator, cleanup, controller) {
   let cancelled = false,
     finishPromise;
@@ -31,7 +53,7 @@ export function eventStream(iterator, cleanup, controller) {
             await finish();
             target.close();
           } else {
-            const final = next.value.type === 'transcription.done';
+            const final = ['transcription.done', 'transcript.text.done'].includes(next.value.type);
             if (final) await finish();
             target.enqueue(
               encoder.encode(`event: ${next.value.type}\ndata: ${JSON.stringify(next.value)}\n\n`),

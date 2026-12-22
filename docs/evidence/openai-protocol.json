@@ -1,0 +1,108 @@
+{
+  "checkedUtc": "2026-12-22T05:14:31.562Z",
+  "scope": "Official OpenAI SDK 7.80.0 against actual local workerd; supported Chinese file and GA realtime transcription subset.",
+  "offlineTests": 44,
+  "realtimeCases": [
+    {
+      "id": "24khz-resampling",
+      "samples": 89784,
+      "ffmpegRmse": 0.00009957853429674635
+    },
+    {
+      "id": "official-sdk-realtime",
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+      "deltas": 13,
+      "firstDeltaMs": 775.6014239999986,
+      "uploadEndedMs": 5611.4301719999985,
+      "busyStatus": 429
+    },
+    {
+      "id": "clear-and-second-turn",
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢",
+      "audioSeconds": 5.610859571999999,
+      "orderedItems": true
+    },
+    {
+      "id": "server-vad",
+      "text": "对我做了介绍那么我想说的是呢大家如果对我的研究感兴趣呢",
+      "referenceCharacterEdits": 1
+    },
+    {
+      "id": "vad-silence-commit",
+      "text": "",
+      "usageSeconds": 1
+    },
+    {
+      "id": "reusable-client-secret",
+      "connections": 2,
+      "configuredSession": true
+    },
+    {
+      "id": "default-sse-and-http-recovery",
+      "streamEvents": 14,
+      "text": "对我做了介绍那么我想说的是大家如果对我的研究感兴趣呢"
+    }
+  ],
+  "fileSdk": {
+    "id": "openai-sdk",
+    "model": "zipformer-zh",
+    "timestampWords": 26,
+    "streamEvents": 14,
+    "cancellationRecovery": true,
+    "cancellationRecoveryMs": 1848.5882950000014
+  },
+  "legacyEndurance": {
+    "checkedUtc": "2026-12-22T05:15:20.850Z",
+    "audioSeconds": 600,
+    "wallSeconds": 72.375524295,
+    "segments": 91,
+    "completeUtterances": 90,
+    "maxReferenceCharacterEdits": 1,
+    "partialEvents": 478,
+    "wasmBytes": 75890688,
+    "orderedTimeline": true,
+    "recoveryStatus": 200,
+    "scope": "Actual workerd WebSocket and model inference; audio sent faster than realtime. The 600-second wall timer is separately tested with the protocol clock."
+  },
+  "localResourceAccounting": {
+    "method": "CDP Runtime.getHeapUsage sampled every 20 ms; add observed shared WASM high-water and compiled artifact byte size",
+    "samples": 44,
+    "peak": {
+      "allocated": 29400978,
+      "usedSize": 6590500,
+      "totalSize": 13340672,
+      "embedderHeapUsedSize": 259088,
+      "backingStorageSize": 15801218
+    },
+    "sharedWasmBytes": 75890688,
+    "compiledBytes": 12756791,
+    "accountedMemoryBytes": 118048457,
+    "limitations": [
+      "Shared WASM is omitted by backingStorageSize and added separately.",
+      "Compiled artifact size is a conservative accounting allowance, not native code allocation measurement.",
+      "This is sampled local V8/resource accounting, not Cloudflare total-isolate peak telemetry."
+    ]
+  },
+  "sourceHashes": {
+    "src/openai-realtime.mjs": "4dda8f7cd07c9e15a44e2bcdbf41fc501cacf804f005eae437104a0f09d3c705",
+    "src/resampler.mjs": "1d6530b815ba458b370254b2b8ae420b9721faaa40dc22bbe8d824d341864654",
+    "src/worker.mjs": "667a581564935aeea099e66fca9bce7e06dfd75792ea86842d827d76eb0677cb",
+    "src/stream.mjs": "d0d72c5f815cdf45c32fa6f70238d7a80048b46fb8a87baa920ee19ca3da5784",
+    "src/audio.mjs": "9ddb41e87e82a35a07142444368fc717e05f42a654096e8d43a21368ca243b20",
+    "src/text.mjs": "18a1f45661d042d812a0f3569ca2177f2cd4534ec633591061849533c1c5da6c",
+    "src/vad.mjs": "ce6094561229ceb3ef6511b909e67c46afb7cab6a5a2ed85597fbd7c0029192d",
+    "scripts/run-openai-realtime.mjs": "6bffa5f9bfef0b11fff6dcd6b04c7aa0aeb7696f2e235dda018f45ce01b03b6e",
+    "test/openai-realtime.test.mjs": "7604084de6497f250b4bac15a28255e9aad0923526e88fcb2e4603b15ab75469",
+    "package-lock.json": "902936100be659ad0c849a373a1f794142369ee7ad7776920aa3ecd2d26c8f01"
+  },
+  "artifactHashes": {
+    "index.js": "ef1d7bca71410c39ef60cc74e5a04f73db3d2af9752796f971438631822906d0",
+    "ort.wasm": "45eaee27761ad883742a8d4b8fce1538d60ce43b51adf1726fafccc59b8c1a15",
+    "codecs.wasm": "d1b6f3c37a39422166b17c36ea6a381640b2a191a29ffbb310039cfdbba70e7b"
+  },
+  "boundaries": [
+    "Cloudflare deployment and periodic platform resource telemetry were not rerun for this source revision.",
+    "Standard realtime requires mono 24 kHz PCM16; the project binary 16 kHz endpoint remains available.",
+    "File SSE defaults to OpenAI transcript events; project clients select stream_format=legacy."
+  ]
+}

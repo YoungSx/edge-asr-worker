@@ -96,3 +96,59 @@ test('multipart API validates supported fields and rejects duplicate or unsuppor
   language.set('language', 'en');
   await assert.rejects(parse(language), /Only zh/);
 });
+
+test('OpenAI multipart timestamp arrays preserve both values and reject invalid combinations', async () => {
+  const audio = await readFile('test/fixtures/tone.wav');
+  const form = () => {
+    const body = new FormData();
+    body.set('file', new Blob([audio]), 'tone.wav');
+    body.set('model', 'zipformer-zh');
+    body.set('response_format', 'verbose_json');
+    return body;
+  };
+  const parse = (body) =>
+    parseTranscription(
+      new Request('https://test/v1/audio/transcriptions', { method: 'POST', body }),
+    );
+  const both = form();
+  both.append('timestamp_granularities[]', 'word');
+  both.append('timestamp_granularities[]', 'segment');
+  assert.deepEqual((await parse(both)).options.timestampGranularities, ['word', 'segment']);
+  for (const values of [['word', 'word'], ['unknown'], ['word', 'segment', 'word']]) {
+    const invalid = form();
+    for (const value of values) invalid.append('timestamp_granularities[]', value);
+    await assert.rejects(parse(invalid), /granularities/);
+  }
+  const wrongFormat = form();
+  wrongFormat.set('response_format', 'json');
+  wrongFormat.append('timestamp_granularities[]', 'word');
+  await assert.rejects(parse(wrongFormat), /verbose_json/);
+});
+
+test('OpenAI SSE is the default and legacy streaming remains explicitly selectable', async () => {
+  const audio = await readFile('test/fixtures/tone.wav');
+  const parse = async (fields) => {
+    const body = new FormData();
+    body.set('file', new Blob([audio]), 'tone.wav');
+    body.set('model', 'zipformer-zh');
+    for (const [key, value] of Object.entries(fields)) body.set(key, value);
+    return parseTranscription(
+      new Request('https://test/v1/audio/transcriptions', { method: 'POST', body }),
+    );
+  };
+  assert.equal((await parse({ stream: 'true' })).options.streamFormat, 'openai');
+  assert.equal(
+    (await parse({ stream: 'true', stream_format: 'legacy' })).options.streamFormat,
+    'legacy',
+  );
+  assert.equal(
+    (await parse({ stream: 'true', stream_format: 'openai' })).options.streamFormat,
+    'openai',
+  );
+  await assert.rejects(parse({ stream_format: 'openai' }), /stream=true/);
+  await assert.rejects(parse({ stream: 'true', stream_format: 'unknown' }), /stream_format/);
+  await assert.rejects(
+    parse({ stream: 'true', stream_format: 'openai', response_format: 'verbose_json' }),
+    /response_format=json/,
+  );
+});

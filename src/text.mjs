@@ -11,6 +11,51 @@ export function parseOptions(values) {
     if (value === false || value === 'false') return false;
     throw new ApiError(400, `${name} must be true or false.`, 'invalid_parameter', name);
   };
+  const stream = boolean('stream', false);
+  const streamFormat = values.stream_format ?? (stream ? 'openai' : 'legacy');
+  if (!['legacy', 'openai'].includes(streamFormat))
+    throw new ApiError(
+      400,
+      'Use legacy or openai stream_format.',
+      'invalid_parameter',
+      'stream_format',
+    );
+  if (values.stream_format !== undefined && !stream)
+    throw new ApiError(
+      400,
+      'stream_format requires stream=true.',
+      'invalid_parameter',
+      'stream_format',
+    );
+  if (streamFormat === 'openai' && format !== 'json')
+    throw new ApiError(
+      400,
+      'OpenAI SSE requires response_format=json.',
+      'invalid_parameter',
+      'response_format',
+    );
+  const timestampGranularities = values.timestamp_granularities;
+  if (
+    timestampGranularities !== undefined &&
+    (!Array.isArray(timestampGranularities) ||
+      !timestampGranularities.length ||
+      timestampGranularities.length > 2 ||
+      new Set(timestampGranularities).size !== timestampGranularities.length ||
+      timestampGranularities.some((value) => !['word', 'segment'].includes(value)))
+  )
+    throw new ApiError(
+      400,
+      'Use distinct word and/or segment timestamp granularities.',
+      'invalid_parameter',
+      'timestamp_granularities',
+    );
+  if (timestampGranularities !== undefined && format !== 'verbose_json')
+    throw new ApiError(
+      400,
+      'Timestamp granularities require verbose_json.',
+      'invalid_parameter',
+      'response_format',
+    );
   let hotwords = values.hotwords ?? [];
   if (typeof hotwords === 'string') {
     try {
@@ -65,7 +110,9 @@ export function parseOptions(values) {
     hotwordScore: score,
     punctuation: boolean('punctuation', false),
     vad: boolean('vad', false),
-    stream: boolean('stream', false),
+    stream,
+    streamFormat,
+    timestampGranularities,
   };
 }
 
@@ -146,7 +193,7 @@ export function captions(result) {
   if (result.punctuation) for (const cue of cues) cue.text = punctuate(cue.text);
   return cues;
 }
-export function formatTranscript(result, format) {
+export function formatTranscript(result, format, timestampGranularities) {
   if (format === 'json')
     return {
       body: JSON.stringify({ text: result.text }),
@@ -155,10 +202,16 @@ export function formatTranscript(result, format) {
   if (format === 'verbose_json')
     return {
       body: JSON.stringify({
+        task: 'transcribe',
         text: result.text,
         language: 'zh',
         duration: result.duration,
-        segments: result.segments,
+        ...(timestampGranularities === undefined || timestampGranularities.includes('segment')
+          ? { segments: result.segments }
+          : {}),
+        ...(timestampGranularities?.includes('word')
+          ? { words: result.segments.flatMap((segment) => segment.words) }
+          : {}),
         timestamp_kind: 'token_emission',
         punctuation_mode: result.punctuation ? 'rule_based' : 'none',
       }),
