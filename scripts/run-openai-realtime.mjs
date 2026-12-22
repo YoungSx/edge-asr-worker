@@ -174,6 +174,30 @@ try {
     },
   });
   assert.equal((await updated).session.audio.input.turn_detection, null);
+  const tailError = session.wait('error');
+  session.rt.send({ type: 'input_audio_buffer.append', audio: Buffer.alloc(2).toString('base64') });
+  session.rt.send({ type: 'session.update', session: {}, event_id: 'tail-update' });
+  const tailResult = await tailError;
+  assert.equal(tailResult.error.code, 'invalid_state');
+  assert.equal(tailResult.error.event_id, 'tail-update');
+  const tailCleared = session.wait('input_audio_buffer.cleared');
+  session.rt.send({ type: 'input_audio_buffer.clear' });
+  await tailCleared;
+  const vocabularyError = session.wait('error');
+  session.rt.send({
+    type: 'session.update',
+    session: { audio: { input: { transcription: { keywords: ['🦄'] } } } },
+  });
+  assert.equal((await vocabularyError).error.param, 'keywords');
+  const restored = session.wait('session.updated');
+  session.rt.send({ type: 'session.update', session: {} });
+  const restoredSession = (await restored).session;
+  assert.equal(restoredSession.audio.input.transcription.keywords, undefined);
+  record('session-validation-recovery', {
+    resamplerTailRejected: true,
+    vocabularyParam: 'keywords',
+    settingsPreserved: true,
+  });
   const busy = await client.audio.transcriptions
     .create({ file: await toFile(wav, '0.wav'), model: 'zipformer-zh' })
     .catch((error) => error);

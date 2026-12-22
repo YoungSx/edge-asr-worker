@@ -7,6 +7,7 @@ import {
   readBounded,
   parseTranscription,
   MAX_BODY_BYTES,
+  normalizeLoudness,
 } from '../src/audio.mjs';
 import { fbank } from '../src/fbank.mjs';
 
@@ -151,4 +152,105 @@ test('OpenAI SSE is the default and legacy streaming remains explicitly selectab
     parse({ stream: 'true', stream_format: 'openai', response_format: 'verbose_json' }),
     /response_format=json/,
   );
+});
+
+test('official multipart language, vocabulary and VAD fields retain their SDK structure', async () => {
+  const wav = await readFile('test/fixtures/tone.wav');
+  const parse = async (entries) => {
+    const body = new FormData();
+    body.set('model', 'zipformer-zh');
+    body.set('file', new Blob([wav]), 'tone.wav');
+    for (const [key, value] of entries) body.append(key, value);
+    return parseTranscription(
+      new Request('https://test/v1/audio/transcriptions', { method: 'POST', body }),
+    );
+  };
+  const parsed = await parse([
+    ['languages[]', 'zh'],
+    ['keywords[]', '金融动荡'],
+    ['keywords[]', '账户余额'],
+    ['chunking_strategy[type]', 'server_vad'],
+    ['chunking_strategy[threshold]', '5e-1'],
+    ['chunking_strategy[prefix_padding_ms]', '100'],
+    ['chunking_strategy[silence_duration_ms]', '800'],
+  ]);
+  assert.deepEqual(parsed.options.hotwords, ['金融动荡', '账户余额']);
+  assert.equal(parsed.options.vocabularyParam, 'keywords');
+  assert.equal(parsed.options.vad, true);
+  assert.equal(parsed.options.normalizeAudio, false);
+  assert.deepEqual(parsed.options.vadConfig, {
+    type: 'server_vad',
+    threshold: 0.5,
+    prefix_padding_ms: 100,
+    silence_duration_ms: 800,
+  });
+  assert.deepEqual(parsed.samples, decodeWav(new Uint8Array(wav)));
+  for (const [entries, param] of [
+    [
+      [
+        ['language', 'zh'],
+        ['languages[]', 'zh'],
+      ],
+      'languages',
+    ],
+    [[['languages[]', 'en']], 'languages'],
+    [
+      [
+        ['languages[]', 'zh'],
+        ['languages[]', 'zh'],
+      ],
+      'languages',
+    ],
+    [
+      [
+        ['keywords[]', '词'],
+        ['hotwords', '["词"]'],
+      ],
+      'keywords',
+    ],
+    [[['keywords[]', 'x'.repeat(33)]], 'keywords'],
+    [
+      [
+        ['chunking_strategy', 'auto'],
+        ['vad', 'true'],
+      ],
+      'chunking_strategy',
+    ],
+    [
+      [
+        ['chunking_strategy', 'auto'],
+        ['chunking_strategy[type]', 'server_vad'],
+      ],
+      'chunking_strategy',
+    ],
+    [[['chunking_strategy[threshold]', 'NaN']], 'chunking_strategy[threshold]'],
+    [[['chunking_strategy[silence_duration_ms]', '0']], 'chunking_strategy'],
+    [[['chunking_strategy[unknown]', '1']], 'chunking_strategy[unknown]'],
+    [[['chunking_strategy', '{"type":"semantic_vad"}']], 'chunking_strategy'],
+    [[['prompt', new Blob(['context'])]], 'prompt'],
+  ])
+    await assert.rejects(parse(entries), (error) => error.status === 400 && error.param === param);
+  const auto = await parse([['chunking_strategy', 'auto']]);
+  assert.equal(auto.options.normalizeAudio, true);
+  assert.equal(auto.options.vad, true);
+  const rms = Math.sqrt(
+    auto.samples.reduce((sum, sample) => sum + sample ** 2, 0) / auto.samples.length,
+  );
+  assert.ok(Math.abs(rms - 0.1) < 0.00001);
+});
+
+test('auto chunking loudness normalization bounds gain, preserves silence and prevents clipping', () => {
+  const silence = new Float32Array(1600);
+  normalizeLoudness(silence);
+  assert.ok(silence.every((sample) => sample === 0));
+  const low = Float32Array.from([0.0001, -0.0001]);
+  normalizeLoudness(low);
+  assert.ok(Math.abs(low[0] - 0.001) < 1e-8);
+  const impulse = new Float32Array(1600);
+  impulse[0] = 1;
+  normalizeLoudness(impulse);
+  assert.ok(impulse[0] <= 0.990001);
+  const loud = Float32Array.from([0.8, -0.8]);
+  normalizeLoudness(loud);
+  assert.ok(Math.abs(loud[0] - 0.1) < 1e-7);
 });

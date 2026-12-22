@@ -31,6 +31,7 @@ try {
   });
   assert.equal(preflight.status, 204);
   assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), 'https://client.example');
+  assert.match(preflight.headers.get('Access-Control-Allow-Headers'), /X-Client-Request-Id/);
   const denied = await mf.dispatchFetch('https://asr.test/v1/audio/transcriptions', {
     method: 'OPTIONS',
     headers: { Origin: 'https://untrusted.example' },
@@ -72,6 +73,15 @@ try {
     client.models.retrieve('unknown'),
     (error) => error.status === 404 && error.code === 'model_not_found',
   );
+  const traced = await client.models
+    .list({ headers: { 'X-Client-Request-Id': 'asr-sdk-check' } })
+    .withResponse();
+  assert.ok(traced.response.headers.get('X-Request-Id'));
+  for (const value of ['x'.repeat(513), 'non-ascii-é'])
+    await assert.rejects(
+      client.models.list({ headers: { 'X-Client-Request-Id': value } }),
+      (error) => error.status === 400 && error.param === 'X-Client-Request-Id' && !!error.requestID,
+    );
   const { data: sdkResult, response: sdkResponse } = await client.audio.transcriptions
     .create({
       file: await toFile(wav, '0.wav'),
@@ -80,6 +90,34 @@ try {
     .withResponse();
   assert.equal(sdkResult.text, expected);
   assert.ok(sdkResponse.headers.get('X-Request-Id'));
+  const hinted = await client.audio.transcriptions.create({
+    file: await toFile(wav, '0.wav'),
+    model: 'zipformer-zh',
+    languages: ['zh'],
+    keywords: ['研究'],
+  });
+  assert.equal(hinted.text, expected);
+  for (const [fields, param] of [
+    [{ languages: ['en'] }, 'languages'],
+    [{ languages: ['zh'], language: 'zh' }, 'languages'],
+    [{ keywords: ['研究'], hotwords: '["研究"]' }, 'keywords'],
+    [{ keywords: ['🦄'] }, 'keywords'],
+    [{ chunking_strategy: { type: 'server_vad', silence_duration_ms: 0 } }, 'chunking_strategy'],
+  ])
+    await assert.rejects(
+      client.audio.transcriptions.create({
+        file: await toFile(wav, '0.wav'),
+        model: 'zipformer-zh',
+        ...fields,
+      }),
+      (error) => error.status === 400 && error.param === param && !!error.requestID,
+    );
+  record('openai-request-fields', {
+    languageHint: 'zh',
+    keywordBias: true,
+    clientRequestIdValidation: true,
+    structuredErrors: 5,
+  });
   const timestampResult = await client.audio.transcriptions.create({
     file: await toFile(wav, '0.wav'),
     model: 'zipformer-zh',
@@ -278,6 +316,49 @@ try {
     segments: result.segments.length,
     text: result.text,
   });
+  const configuredVad = await client.audio.transcriptions.create({
+    file: await toFile(long, 'long.pcm'),
+    model: 'zipformer-zh',
+    response_format: 'verbose_json',
+    languages: ['zh'],
+    chunking_strategy: {
+      type: 'server_vad',
+      threshold: 0.5,
+      prefix_padding_ms: 200,
+      silence_duration_ms: 1500,
+    },
+  });
+  assert.equal(configuredVad.duration, 32);
+  assert.equal(configuredVad.segments.length, 1);
+  assert.ok(configuredVad.text.length > 100);
+  record('openai-configured-vad', {
+    duration: configuredVad.duration,
+    segments: configuredVad.segments.length,
+    legacyDefaultSegments: result.segments.length,
+  });
+  const autoEvents = await Array.fromAsync(
+    await client.audio.transcriptions.create({
+      file: await toFile(wav, '0.wav'),
+      model: 'zipformer-zh',
+      chunking_strategy: 'auto',
+      stream: true,
+    }),
+  );
+  assert.equal(autoEvents.at(-1).type, 'transcript.text.done');
+  const autoText = autoEvents.at(-1).text;
+  assert.equal(
+    autoEvents
+      .slice(0, -1)
+      .map((event) => event.delta)
+      .join(''),
+    autoText,
+  );
+  assert.ok(characterDistance(autoText, expected) <= 2);
+  record('openai-auto-chunking-sse', {
+    events: autoEvents.length,
+    text: autoText,
+    referenceCharacterEdits: characterDistance(autoText, expected),
+  });
   const punctuatedEvents = await Array.fromAsync(
     await client.audio.transcriptions.create({
       file: await toFile(long, 'long.pcm'),
@@ -315,6 +396,14 @@ try {
   assert.equal(hotword.status, 200, JSON.stringify(hot));
   assert.ok(hot.text.includes('金融动荡'));
   record('hotword', { text: hot.text });
+  const keyword = await client.audio.transcriptions.create({
+    file: await toFile(await readFile('research/upstream/test_wavs/1.wav'), '1.wav'),
+    model: 'zipformer-zh',
+    keywords: ['金融动荡'],
+    hotword_score: 3,
+  });
+  assert.equal(keyword.text, hot.text);
+  record('openai-keywords', { matchesLegacyBias: true, text: keyword.text });
   // Real protocol through workerd's WebSocketPair, without replacing model inference.
   const socketResponse = await mf.dispatchFetch('https://asr.test/v1/audio/realtime', {
     headers: { Authorization: 'Bearer local-key', Upgrade: 'websocket' },

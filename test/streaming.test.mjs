@@ -34,6 +34,19 @@ test('VAD suppresses silence, detects onset and requires hangover before endpoin
   for (let i = 0; i < 29; i++) assert.equal(vad.push(silence).end, false);
   assert.equal(vad.push(silence).end, true);
 });
+
+test('configured VAD thresholds and silence durations change endpointing in audio time', () => {
+  const speech = new Float32Array(320).fill(0.01),
+    silence = new Float32Array(320);
+  const sensitive = new VoiceActivityDetector({ threshold: 0.25, silence_duration_ms: 100 });
+  const strict = new VoiceActivityDetector({ threshold: 1 });
+  sensitive.push(speech);
+  assert.equal(sensitive.push(speech).start, true);
+  strict.push(speech);
+  assert.equal(strict.push(speech).start, false);
+  for (let i = 0; i < 4; i++) assert.equal(sensitive.push(silence).end, false);
+  assert.equal(sensitive.push(silence).end, true);
+});
 test('context bias rewards only vocabulary paths and bounds configuration', () => {
   const bias = new HotwordBias(['<blk>', 'x', '<unk>', '金', '融', '动', '荡'], ['金融动荡'], 1.5);
   assert.equal(bias.next([3, 4, 5]).get(6), 1.5);

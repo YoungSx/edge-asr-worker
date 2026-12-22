@@ -343,6 +343,13 @@ test('realtime inference failure is sanitized and releases the session without c
   await nextTurn();
   assert.equal(socket.events.at(-1).type, 'error');
   assert.equal(socket.events.at(-1).error.message, 'Inference failed.');
+  const failed = socket.events.find(
+    (event) => event.type === 'conversation.item.input_audio_transcription.failed',
+  );
+  assert.ok(failed.item_id.startsWith('item_'));
+  assert.equal(failed.content_index, 0);
+  assert.equal(failed.error.type, 'transcription_error');
+  assert.equal(failed.error.message, 'Inference failed.');
   assert.ok(
     !socket.events.some(
       (event) => event.type === 'conversation.item.input_audio_transcription.completed',
@@ -350,6 +357,52 @@ test('realtime inference failure is sanitized and releases the session without c
   );
   assert.equal(socket.closeCode, 1011);
   assert.equal(released, 1);
+});
+
+test('failed EOS identifies the committed item and preserves error event correlation', async () => {
+  const socket = new Socket();
+  let released = 0;
+  open(socket, {
+    release: () => released++,
+    createTranscriber: async () => ({
+      async push(samples, final) {
+        if (final) throw new Error('private EOS detail');
+        return [{ type: 'transcription.partial', text: '你' }];
+      },
+      dispose() {},
+    }),
+  });
+  socket.message(manual);
+  await nextTurn();
+  socket.message(audio());
+  socket.message({ type: 'input_audio_buffer.commit', event_id: 'commit-1' });
+  await nextTurn();
+  const committed = socket.events.find((event) => event.type === 'input_audio_buffer.committed');
+  const failed = socket.events.find(
+    (event) => event.type === 'conversation.item.input_audio_transcription.failed',
+  );
+  assert.equal(failed.item_id, committed.item_id);
+  assert.equal(socket.events.at(-1).error.event_id, 'commit-1');
+  assert.doesNotMatch(JSON.stringify(socket.events), /private EOS detail/);
+  assert.equal(socket.closeCode, 1011);
+  assert.equal(released, 1);
+});
+
+test('session updates cannot bypass a resampler tail smaller than one model sample', async (t) => {
+  const socket = new Socket(),
+    session = open(socket);
+  t.after(() => session.close());
+  socket.message(manual);
+  await nextTurn();
+  socket.message(audio(1));
+  socket.message({ type: 'session.update', session: {} });
+  await nextTurn();
+  assert.equal(socket.events.at(-1).error.code, 'invalid_state');
+  socket.message({ type: 'input_audio_buffer.clear' });
+  await nextTurn();
+  socket.message({ type: 'session.update', session: {} });
+  await nextTurn();
+  assert.equal(socket.events.at(-1).type, 'session.updated');
 });
 
 test('standard realtime wall and idle deadlines release the active session', async (t) => {

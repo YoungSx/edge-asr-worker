@@ -1,4 +1,5 @@
 import { ApiError } from './errors.mjs';
+import { parseVadConfig } from './vad.mjs';
 
 export function parseOptions(values) {
   const format = values.response_format ?? 'json';
@@ -56,12 +57,25 @@ export function parseOptions(values) {
       'invalid_parameter',
       'response_format',
     );
-  let hotwords = values.hotwords ?? [];
+  if (values.hotwords !== undefined && values.keywords !== undefined)
+    throw new ApiError(
+      400,
+      'Send keywords or hotwords, not both.',
+      'invalid_parameter',
+      'keywords',
+    );
+  const vocabularyParam = values.keywords !== undefined ? 'keywords' : 'hotwords';
+  let hotwords = values.keywords ?? values.hotwords ?? [];
   if (typeof hotwords === 'string') {
     try {
       hotwords = JSON.parse(hotwords);
     } catch {
-      throw new ApiError(400, 'hotwords must be a JSON array.', 'invalid_parameter', 'hotwords');
+      throw new ApiError(
+        400,
+        'Vocabulary must be a JSON array.',
+        'invalid_parameter',
+        vocabularyParam,
+      );
     }
   }
   if (
@@ -74,7 +88,7 @@ export function parseOptions(values) {
       400,
       'Use at most 32 hotwords, each 1–32 characters, total 256.',
       'invalid_parameter',
-      'hotwords',
+      vocabularyParam,
     );
   const prompt = values.prompt ?? '';
   if (typeof prompt !== 'string' || prompt.length > 256)
@@ -94,7 +108,7 @@ export function parseOptions(values) {
       400,
       'Combined hotwords and prompt exceed 256 characters.',
       'invalid_parameter',
-      'hotwords',
+      vocabularyParam,
     );
   const score = Number(values.hotword_score ?? 1.5);
   if (!Number.isFinite(score) || score < 0 || score > 3)
@@ -104,12 +118,38 @@ export function parseOptions(values) {
       'invalid_parameter',
       'hotword_score',
     );
+  let chunking = values.chunking_strategy;
+  if (typeof chunking === 'string' && chunking !== 'auto') {
+    try {
+      chunking = JSON.parse(chunking);
+    } catch {
+      throw new ApiError(
+        400,
+        'Use auto or a server_vad object.',
+        'invalid_parameter',
+        'chunking_strategy',
+      );
+    }
+  }
+  if (chunking !== undefined && values.vad !== undefined)
+    throw new ApiError(
+      400,
+      'Send chunking_strategy or vad, not both.',
+      'invalid_parameter',
+      'chunking_strategy',
+    );
+  let vadConfig;
+  if (chunking !== undefined && chunking !== null)
+    vadConfig = parseVadConfig(chunking === 'auto' ? {} : chunking);
   return {
     format,
     hotwords,
     hotwordScore: score,
+    vocabularyParam,
     punctuation: boolean('punctuation', false),
-    vad: boolean('vad', false),
+    vad: chunking !== undefined ? chunking !== null : boolean('vad', false),
+    vadConfig,
+    normalizeAudio: chunking === 'auto',
     stream,
     streamFormat,
     timestampGranularities,
@@ -117,7 +157,7 @@ export function parseOptions(values) {
 }
 
 export class HotwordBias {
-  constructor(tokens, words = [], score = 1.5) {
+  constructor(tokens, words = [], score = 1.5, param = 'hotwords') {
     this.score = score;
     const vocabulary = tokens
       .map((token, id) => [token.replaceAll('▁', ' '), id])
@@ -133,7 +173,7 @@ export class HotwordBias {
             400,
             'A hotword is outside the model vocabulary.',
             'invalid_parameter',
-            'hotwords',
+            param,
           );
         ids.push(found[1]);
         remaining = remaining.slice(found[0].length);

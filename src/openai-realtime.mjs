@@ -1,6 +1,6 @@
 import { ApiError, errorBody } from './errors.mjs';
 import { parseOptions } from './text.mjs';
-import { VoiceActivityDetector } from './vad.mjs';
+import { VoiceActivityDetector, DEFAULT_VAD_CONFIG, parseVadConfig } from './vad.mjs';
 import { RealtimeResampler } from './resampler.mjs';
 
 const id = (prefix) => prefix + crypto.randomUUID().replaceAll('-', '');
@@ -24,12 +24,7 @@ export function defaultTranscriptionSession() {
         format: { type: 'audio/pcm', rate: 24000 },
         transcription: { model: 'zipformer-zh', language: 'zh' },
         noise_reduction: null,
-        turn_detection: {
-          type: 'server_vad',
-          threshold: 0.5,
-          prefix_padding_ms: 300,
-          silence_duration_ms: 500,
-        },
+        turn_detection: { ...DEFAULT_VAD_CONFIG },
       },
     },
   };
@@ -95,39 +90,17 @@ export function parseTranscriptionSession(update, current = defaultTranscription
           throw invalid('Only ["zh"] is supported.', 'session.audio.input.transcription.languages');
         if (input.transcription.languages !== undefined) delete transcription.language;
         if (input.transcription.language !== undefined) delete transcription.languages;
-        parseOptions({ prompt: transcription.prompt, hotwords: transcription.keywords });
+        parseOptions({ prompt: transcription.prompt, keywords: transcription.keywords });
         next.audio.input.transcription = transcription;
       }
       if (input.turn_detection !== undefined) {
         if (input.turn_detection === null) next.audio.input.turn_detection = null;
         else {
-          object(
+          next.audio.input.turn_detection = parseVadConfig(
             input.turn_detection,
-            ['type', 'threshold', 'prefix_padding_ms', 'silence_duration_ms'],
+            next.audio.input.turn_detection,
             'session.audio.input.turn_detection',
           );
-          const detection = {
-            ...defaultTranscriptionSession().audio.input.turn_detection,
-            ...next.audio.input.turn_detection,
-            ...input.turn_detection,
-          };
-          if (
-            detection.type !== 'server_vad' ||
-            !Number.isFinite(detection.threshold) ||
-            detection.threshold < 0 ||
-            detection.threshold > 1 ||
-            !Number.isInteger(detection.prefix_padding_ms) ||
-            detection.prefix_padding_ms < 0 ||
-            detection.prefix_padding_ms > 1000 ||
-            !Number.isInteger(detection.silence_duration_ms) ||
-            detection.silence_duration_ms < 20 ||
-            detection.silence_duration_ms > 5000
-          )
-            throw invalid(
-              'Use server_vad, threshold 0–1, prefix 0–1000 ms and silence 20–5000 ms.',
-              'session.audio.input.turn_detection',
-            );
-          next.audio.input.turn_detection = detection;
         }
       }
     }
@@ -269,17 +242,29 @@ export function openOpenAiRealtime(
       })
       .catch(() => {});
   };
-  const fail = (error, clientEventId) => {
+  const fail = (error, clientEventId, failedItemId) => {
     if (closed) return;
     const body = errorBody(error);
     try {
+      if (failedItemId)
+        server.send(
+          JSON.stringify({
+            type: 'conversation.item.input_audio_transcription.failed',
+            event_id: id('event_'),
+            item_id: failedItemId,
+            content_index: 0,
+            error: { ...body.error, type: 'transcription_error' },
+          }),
+        );
       server.send(
         JSON.stringify({
           type: 'error',
           event_id: id('event_'),
           error: {
             ...body.error,
-            ...(clientEventId !== undefined ? { event_id: clientEventId } : {}),
+            ...(typeof clientEventId === 'string' && clientEventId.length <= 512
+              ? { event_id: clientEventId }
+              : {}),
           },
         }),
       );
@@ -318,7 +303,7 @@ export function openOpenAiRealtime(
     if (transcriber) return;
     const options = parseOptions({
       prompt: settings.audio.input.transcription.prompt,
-      hotwords: settings.audio.input.transcription.keywords,
+      keywords: settings.audio.input.transcription.keywords,
     });
     transcriber = await createTranscriber(options, controller.signal);
     controller.signal.throwIfAborted();
@@ -434,7 +419,7 @@ export function openOpenAiRealtime(
   };
   const handle = async (message) => {
     if (message.type === 'session.update') {
-      if (bufferSamples || pending.length)
+      if (bufferSamples || pending.length || Math.ceil(resampler.total / 1.5) > resampler.next)
         throw invalid(
           'Update settings between audio turns or clear the input buffer.',
           'session',
@@ -561,8 +546,11 @@ export function openOpenAiRealtime(
           try {
             await handle(message);
           } catch (error) {
-            if (!closed && !(controller.signal.aborted && generation !== epoch))
-              fail(error, message.event_id);
+            if (!closed && !(controller.signal.aborted && generation !== epoch)) {
+              const failedItemId =
+                !(error instanceof ApiError) || error.status >= 500 ? itemId : undefined;
+              fail(error, message.event_id, failedItemId);
+            }
           }
         })
         .finally(() => {

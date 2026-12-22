@@ -47,11 +47,15 @@ For manual mode, send `{"type":"input_audio_buffer.commit"}` after the last audi
 
 `conversation.item.input_audio_transcription.delta` carries append-only `delta`, `item_id` and `content_index=0`. The corresponding completed event carries the complete `transcript` and duration usage. Concatenate deltas per item and require its completed event before accepting a final result. Empty recognized speech still has a completed event.
 
+Inference failures associated with an item emit `conversation.item.input_audio_transcription.failed` with its `item_id`, `content_index=0` and a sanitized `transcription_error`. The service then emits the connection-level `error` and closes with 1011. The failed item has no successful completion event. Input validation errors preserve the existing correlated, recoverable error behavior.
+
 Server VAD emits `input_audio_buffer.speech_started` and `speech_stopped` with integer audio positions and the utterance's item ID. It automatically commits completed utterances and produces the same transcription events as manual mode. It keeps live acoustic state across incoming packets and resets that state at committed utterance boundaries.
 
 `input_audio_buffer.clear` discards queued/uncommitted audio, interrupts its inference at the next yield, and emits `input_audio_buffer.cleared`. An already-committed transcription continues to completion. Closing the socket cancels pending work and releases the active-session guard after that work settles. There is no separate standard session-end event.
 
 Malformed events and unsupported settings emit a correlated `error`, preserving the client `event_id` inside `error.event_id` when supplied. Validation errors leave the connection available for recovery. Queue overflow, a slow consumer, exhausted budgets, inference failures and timeouts end the connection. Incoming audio is bounded to two queued seconds and 64 queued messages; outgoing messages and buffered output are also bounded.
+
+Any accepted audio still retained in the resampler counts as buffered input for settings updates, including sub-frame tails. Clear or commit that input before updating the session. Unsupported vocabulary reports `error.param="keywords"`; a failed update leaves acknowledged settings available for another update.
 
 A connection accepts 600 seconds of input, lasts 600 wall seconds and expires after 20 seconds of inactivity. It shares the existing one-active-session-per-isolate guard and persisted minute reservations. Cleared audio still counts against accepted audio and budget. Standard WebSockets keep acoustic state resident and consume active duration.
 

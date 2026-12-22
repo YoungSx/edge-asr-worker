@@ -64,7 +64,12 @@ export class StreamingDecoder {
     this.pending = new Float32Array();
     this.chunks = 0;
     this.disposed = false;
-    this.bias = new HotwordBias(engine.tokens, options.hotwords, options.hotwordScore);
+    this.bias = new HotwordBias(
+      engine.tokens,
+      options.hotwords,
+      options.hotwordScore,
+      options.vocabularyParam,
+    );
     for (const meta of engine.encoder.inputMetadata) {
       if (meta.name === 'x') continue;
       const dims = meta.shape.map((d) => (typeof d === 'number' ? d : 1)),
@@ -179,7 +184,7 @@ export class StreamingTranscriber {
     this.chunks = 0;
     this.segments = [];
     this.tokenIds = [];
-    this.detector = new VoiceActivityDetector();
+    this.detector = new VoiceActivityDetector(options.vadConfig);
     this.preRoll = [];
     this.pending = new Float32Array();
     this.offset = 0;
@@ -236,7 +241,10 @@ export class StreamingTranscriber {
         const decision = this.detector.push(frame);
         if (!this.decoder) {
           this.preRoll.push(frame);
-          if (this.preRoll.length > 10) this.preRoll.shift();
+          const keep = this.options.vadConfig
+            ? Math.ceil(this.options.vadConfig.prefix_padding_ms / 20) + 2
+            : 10;
+          if (this.preRoll.length > keep) this.preRoll.shift();
           if (decision.start) {
             this.offset = end - this.preRoll.reduce((n, f) => n + f.length, 0) / 16000;
             this.decoder = new StreamingDecoder(this.engine, this.options, this.signal);
