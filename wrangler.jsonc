@@ -22,6 +22,12 @@
     "CORS_ORIGINS": "",
     "DAILY_RESERVED_SECONDS": "6000",
   },
+  "services": [
+    {
+      "binding": "WHISPER",
+      "service": "edge-asr-whisper",
+    },
+  ],
   "durable_objects": {
     "bindings": [
       {

@@ -1,0 +1,33 @@
+{
+  "id": "whisper-tiny-en-int8",
+  "language": "en",
+  "license": "Apache-2.0",
+  "source": {
+    "repository": "onnx-community/whisper-tiny.en",
+    "revision": "794207fec2761281fe63a23a94b7e9f53a4efbc1",
+    "files": {
+      "config.json": {
+        "bytes": 2197,
+        "sha256": "251ea843b5901a99efa58c0b99b8052c6019aa3e7d2baf46693a1128ff606233"
+      },
+      "generation_config.json": {
+        "bytes": 1646,
+        "sha256": "7b2e8451ed5f118e75fdd991409d72119d21d2fef1eba9723f68fb9c57fe5dc9"
+      },
+      "tokenizer.json": {
+        "bytes": 2405679,
+        "sha256": "5eb60cec1e77aeeb6869a2bb5a8e01a84c3fe5d072d75369343021fe6f5310d0"
+      },
+      "encoder_model_int8.onnx": {
+        "path": "onnx/encoder_model_int8.onnx",
+        "bytes": 10124977,
+        "sha256": "21712ecbe2d1078eaa206b41218a6dff945eb9ac0854b55fd584e8bc88b20368"
+      },
+      "decoder_model_merged_int8.onnx": {
+        "path": "onnx/decoder_model_merged_int8.onnx",
+        "bytes": 30718858,
+        "sha256": "c0592d0749413c960569e1c7fb806b060d5d18f3ebad4a95cbf9a77dc6e9be52"
+      }
+    }
+  }
+}

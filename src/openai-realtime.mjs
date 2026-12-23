@@ -1,6 +1,6 @@
 import { ApiError, errorBody } from './errors.mjs';
 import { parseOptions } from './text.mjs';
-import { resolveModel, validateModelLanguage } from './capabilities.mjs';
+import { resolveRealtimeModel, validateModelLanguage } from './capabilities.mjs';
 import { VoiceActivityDetector, DEFAULT_VAD_CONFIG, parseVadConfig } from './vad.mjs';
 import { RealtimeResampler } from './resampler.mjs';
 import { decodeG711 } from './g711.mjs';
@@ -87,7 +87,7 @@ export function parseTranscriptionSession(update, current = defaultTranscription
         const transcription = { ...next.audio.input.transcription, ...input.transcription };
         if (input.transcription.languages !== undefined) delete transcription.language;
         if (input.transcription.language !== undefined) delete transcription.languages;
-        const selected = resolveModel(
+        const selected = resolveRealtimeModel(
           transcription.model,
           'session.audio.input.transcription.model',
         );

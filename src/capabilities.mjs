@@ -1,6 +1,8 @@
 import { ApiError } from './errors.mjs';
 
 export const MODEL_ID = 'zipformer-zh';
+export const WHISPER_ID = 'whisper-tiny-en-int8';
+export const WHISPER_MAX_AUDIO_SECONDS = 30;
 export const model = Object.freeze({
   id: MODEL_ID,
   object: 'model',
@@ -55,6 +57,26 @@ export const models = Object.freeze([
       },
     }),
   ),
+  Object.freeze({
+    ...model,
+    id: WHISPER_ID,
+    created: Date.UTC(2022, 8, 21) / 1000,
+    capabilities: {
+      ...model.capabilities,
+      languages: ['en'],
+      streaming: false,
+      realtime_transcription: false,
+      logprobs: false,
+      timestamps: false,
+      contextual_biasing: false,
+      noise_reduction: false,
+      vad: false,
+      punctuation: false,
+      realtime_formats: [],
+      response_formats: ['json', 'text'],
+      max_audio_seconds: WHISPER_MAX_AUDIO_SECONDS,
+    },
+  }),
 ]);
 
 export function resolveModel(id = MODEL_ID, param = 'model') {
@@ -62,11 +84,18 @@ export function resolveModel(id = MODEL_ID, param = 'model') {
   if (!found)
     throw new ApiError(
       400,
-      'Use model=zipformer-zh, moonshine-zh or moonshine-en.',
+      'Use model=zipformer-zh, moonshine-zh, moonshine-en or whisper-tiny-en-int8.',
       'invalid_model',
       param,
     );
   return found;
+}
+
+export function resolveRealtimeModel(id, param = 'model') {
+  const selected = resolveModel(id, param);
+  if (selected.capabilities.realtime_transcription === false)
+    throw unsupportedCapability('Realtime transcription is unavailable for this model.', param);
+  return selected;
 }
 
 export function validateModelLanguage(selected, language, param = 'language') {

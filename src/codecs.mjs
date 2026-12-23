@@ -5,7 +5,7 @@ import { decodeG711 } from './g711.mjs';
 import { RealtimeResampler } from './resampler.mjs';
 import { ApiError } from './errors.mjs';
 const decode = createAudioDecoder(compiled);
-export function decodeAudio(bytes, filename) {
+export function decodeAudio(bytes, filename, allowFloatWav = false) {
   if (/\.(?:ulaw|mulaw|alaw)$/i.test(filename)) {
     if (!bytes.length || bytes.length > MAX_AUDIO_SAMPLES / 2)
       throw new ApiError(400, 'Use at most 60 seconds of G.711 audio.', 'invalid_audio', 'file');
@@ -23,7 +23,7 @@ export function decodeAudio(bytes, filename) {
     new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(24, true) === 16000
   ) {
     try {
-      return { samples: decodeWav(bytes), codecBytes: 0 };
+      return { samples: decodeWav(bytes, allowFloatWav), codecBytes: 0 };
     } catch (error) {
       if (!String(error.message).includes('16 kHz')) throw error;
     }

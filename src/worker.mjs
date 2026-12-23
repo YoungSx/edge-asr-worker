@@ -7,7 +7,7 @@ import { quotaSchema, consumeQuota } from './quota.mjs';
 import { formatTranscript, enrichTranscript } from './text.mjs';
 import { eventStream, openAiTranscriptEvents } from './stream.mjs';
 import { openRealtime } from './realtime.mjs';
-import { models, unsupportedCapability } from './capabilities.mjs';
+import { models, unsupportedCapability, WHISPER_ID } from './capabilities.mjs';
 import {
   openOpenAiRealtime,
   secretSchema,
@@ -95,7 +95,11 @@ export class AsrEngine extends DurableObject {
         held = false;
         return new Response(null, { status: 101, webSocket: client });
       }
-      const { samples, options, codecBytes } = await parseTranscription(request, decodeAudio);
+      const { samples, options, codecBytes } = await parseTranscription(
+        request,
+        decodeAudio,
+        !!this.env.WHISPER,
+      );
       request.signal.throwIfAborted();
       if (options.stream && !['json', 'verbose_json'].includes(options.format))
         throw new ApiError(
@@ -104,7 +108,8 @@ export class AsrEngine extends DurableObject {
           'invalid_parameter',
           'stream',
         );
-      const engine = await getEngine(this.env, options.model);
+      const whisper = options.model === WHISPER_ID;
+      const engine = whisper ? undefined : await getEngine(this.env, options.model);
       const headers = {
         'Cache-Control': 'no-store, no-transform',
         'X-Audio-Duration': String(samples.length / 16000),
@@ -148,7 +153,20 @@ export class AsrEngine extends DurableObject {
           },
         });
       }
-      const result = await transcribe(engine, samples, request.signal, options);
+      let result;
+      if (whisper) {
+        // Keep the existing request guard and quota across the private service call.
+        const response = await this.env.WHISPER.fetch('https://whisper.internal/transcribe', {
+          method: 'POST',
+          body: samples,
+          signal: request.signal,
+        });
+        if (!response.ok) {
+          const { error } = await response.json();
+          throw new ApiError(response.status, error.message, error.code, error.param);
+        }
+        result = await response.json();
+      } else result = await transcribe(engine, samples, request.signal, options);
       if (options.format === 'verbose_json') await enrichTranscript(result);
       const formatted = formatTranscript(result, options.format, options.timestampGranularities);
       return new Response(formatted.body, {
@@ -169,12 +187,13 @@ export class AsrEngine extends DurableObject {
 }
 async function route(request, env) {
   const url = new URL(request.url);
+  const available = env.WHISPER ? models : models.filter((entry) => entry.id !== WHISPER_ID);
   if (url.pathname === '/health' && request.method === 'GET')
     return Response.json({
       status: 'ok',
       experimental: true,
       model: 'zipformer-zh',
-      models: models.map((entry) => entry.id),
+      models: available.map((entry) => entry.id),
       max_audio_seconds: 60,
       realtime: true,
       max_realtime_audio_seconds: 600,
@@ -233,10 +252,10 @@ async function route(request, env) {
   if (modelRoute) {
     if (url.pathname === '/v1/models')
       return Response.json(
-        { object: 'list', data: models },
+        { object: 'list', data: available },
         { headers: { 'Cache-Control': 'no-store' } },
       );
-    const found = models.find((entry) => url.pathname === '/v1/models/' + entry.id);
+    const found = available.find((entry) => url.pathname === '/v1/models/' + entry.id);
     if (found) return Response.json(found, { headers: { 'Cache-Control': 'no-store' } });
     return errorResponse(new ApiError(404, 'Unknown model.', 'model_not_found', 'model'));
   }

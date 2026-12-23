@@ -1,6 +1,6 @@
 import { ApiError } from './errors.mjs';
 import { parseOptions } from './text.mjs';
-import { resolveModel, validateModelLanguage } from './capabilities.mjs';
+import { resolveModel, validateModelLanguage, WHISPER_ID } from './capabilities.mjs';
 
 export const MAX_AUDIO_SAMPLES = 60 * 16000;
 export const MAX_BODY_BYTES = 2 * 1024 * 1024 + 16384;
@@ -47,7 +47,7 @@ export async function readBounded(request, timeoutMs = 10000, maxBytes = MAX_BOD
   return bytes;
 }
 
-export function decodeWav(bytes) {
+export function decodeWav(bytes, allowFloat = false) {
   const fail = (message) => {
     throw new ApiError(400, message, 'invalid_audio', 'file');
   };
@@ -82,15 +82,31 @@ export function decodeWav(bytes) {
   if (
     !fmt ||
     !data ||
-    fmt.codec !== 1 ||
+    !((fmt.codec === 1 && fmt.bits === 16) || (allowFloat && fmt.codec === 3 && fmt.bits === 32)) ||
     fmt.channels !== 1 ||
     fmt.rate !== 16000 ||
-    fmt.bits !== 16 ||
-    fmt.align !== 2 ||
-    fmt.byteRate !== 32000
+    fmt.align !== fmt.channels * (fmt.bits / 8) ||
+    fmt.byteRate !== fmt.rate * fmt.align ||
+    data[1] % fmt.align !== 0
   )
-    fail('Audio must be 16 kHz mono PCM16 WAV.');
-  return decodePcm(bytes.subarray(data[0], data[0] + data[1]));
+    fail(
+      allowFloat
+        ? 'Audio must be 16 kHz mono PCM16 or IEEE float32 WAV.'
+        : 'Audio must be 16 kHz mono PCM16 WAV.',
+    );
+  const payload = bytes.subarray(data[0], data[0] + data[1]);
+  if (fmt.codec === 1) return decodePcm(payload);
+  if (!payload.length) fail('WAV must contain audio samples.');
+  if (payload.length / 4 > MAX_AUDIO_SAMPLES)
+    throw new ApiError(400, 'Audio may not exceed 60 seconds.', 'audio_too_long', 'file');
+  const samples = new Float32Array(payload.length / 4);
+  const values = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+  for (let i = 0; i < samples.length; i++) {
+    const value = values.getFloat32(i * 4, true);
+    if (!Number.isFinite(value)) fail('WAV contains invalid floating-point samples.');
+    samples[i] = value;
+  }
+  return samples;
 }
 
 export function decodePcm(bytes) {
@@ -104,7 +120,7 @@ export function decodePcm(bytes) {
   return samples;
 }
 
-export async function parseTranscription(request, decodeAudio) {
+export async function parseTranscription(request, decodeAudio, allowWhisper = true) {
   if (!/^multipart\/form-data\s*;/i.test(request.headers.get('Content-Type') ?? ''))
     throw new ApiError(400, 'Use multipart/form-data.', 'invalid_content_type');
   const bytes = await readBounded(request);
@@ -162,6 +178,8 @@ export async function parseTranscription(request, decodeAudio) {
         key,
       );
   const selected = resolveModel(form.get('model'));
+  if (!allowWhisper && selected.id === WHISPER_ID)
+    throw new ApiError(400, 'Use a model listed by GET /v1/models.', 'invalid_model', 'model');
   validateModelLanguage(selected, form.has('language') ? form.get('language') : undefined);
   const values = Object.fromEntries([...form].filter(([key]) => key !== 'file'));
   for (const name of ['known_speaker_names', 'known_speaker_references'])
@@ -248,8 +266,18 @@ export async function parseTranscription(request, decodeAudio) {
     throw new ApiError(400, 'file is required.', 'missing_file', 'file');
   const audio = new Uint8Array(await file.arrayBuffer());
   const decoded = decodeAudio
-    ? decodeAudio(audio, file.name)
+    ? decodeAudio(audio, file.name, selected.id === WHISPER_ID)
     : { samples: /\.pcm$/i.test(file.name) ? decodePcm(audio) : decodeWav(audio), codecBytes: 0 };
+  if (
+    selected.capabilities.max_audio_seconds &&
+    decoded.samples.length > selected.capabilities.max_audio_seconds * 16000
+  )
+    throw new ApiError(
+      400,
+      `Audio may not exceed ${selected.capabilities.max_audio_seconds} seconds for ${selected.id}.`,
+      'audio_too_long',
+      'file',
+    );
   if (options.normalizeAudio) normalizeLoudness(decoded.samples);
   return { ...decoded, options, format: options.format };
 }
