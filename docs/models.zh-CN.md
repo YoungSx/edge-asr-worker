@@ -25,7 +25,7 @@ Moonshine 复用现有音频格式、字幕、能量 VAD、DSP 降噪、取消�
 
 为限制交叉注意力缓存，每 10 秒结束一个内部段并重新开始。长文件和实时会话继续按原有总时长限制处理，结果按顺序拼接。强制边界可能影响跨段词语；需要应用自己的录音验证。文件请求在完整声学编码后解码每段，实时请求提交两次解码一致且保留尾部余量的前缀，因此两种模式的识别结果可能不同。
 
-Moonshine 暂不支持 `prompt`、`keywords` 或 `hotwords` 的词汇偏置；非空设置返回 `unsupported_model_capability`。原 Zipformer 的词汇偏置保持可用。翻译、说话人区分、语义 VAD 和语言检测仍未提供。
+Moonshine 不支持 `keywords` 或 `hotwords` 的词汇偏置，这些非空设置返回 `unsupported_model_capability`。为兼容会自动携带上一句上下文的客户端，`prompt` 可以发送但会被忽略；原 Zipformer 的 `prompt`、`keywords` 和 `hotwords` 词汇偏置保持可用。翻译、说话人区分、语义 VAD 和语言检测仍未提供。
 
 整个 isolate 只保留一个模型和一个活动任务。切换模型会先释放上一模型，重新加载所选资产；不会把多个模型同时常驻。切换有加载开销，适合连续使用同一模型。ORT WASM 上限仍为 96 MiB，平台总 isolate 上限需另外验收。
 

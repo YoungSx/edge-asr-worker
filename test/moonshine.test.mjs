@@ -35,23 +35,19 @@ test('Moonshine tokenizer rejects truncation, extra bytes and mismatched vocabul
     assert.throws(() => parseMoonshineTokenizer(bytes, count));
 });
 
-test('model selection validates language and exposes unsupported contextual vocabulary', () => {
+test('model selection validates language and handles Moonshine contextual fields', () => {
   assert.equal(parseOptions({ model: 'moonshine-en' }).language, 'en');
   assert.equal(parseOptions({ model: 'moonshine-zh' }).language, 'zh');
   assert.throws(
     () => parseOptions({ model: 'moonshine-en', language: 'zh' }),
     (error) => error.param === 'language',
   );
-  for (const setting of [
-    { prompt: 'speech context' },
-    { prompt: 'a' },
-    { keywords: ['hello'] },
-    { hotwords: ['hello'] },
-  ])
+  for (const setting of [{ keywords: ['hello'] }, { hotwords: ['hello'] }])
     assert.throws(
       () => parseOptions({ model: 'moonshine-en', ...setting }),
       (error) => error.code === 'unsupported_model_capability',
     );
+  assert.deepEqual(parseOptions({ model: 'moonshine-en', prompt: 'speech context' }).hotwords, []);
   const session = parseTranscriptionSession({
     audio: { input: { transcription: { model: 'moonshine-en' } } },
   });

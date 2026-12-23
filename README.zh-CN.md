@@ -8,7 +8,7 @@
 
 当前模型为中文 Zipformer 14M int8，上游权重 **24.13 MiB**；构建时转为 batch=1 的 ORT 图并直接引用权重缓冲，详见[性能优化验收](docs/performance-optimization.zh-CN.md)。项目仍为实验性服务：标点采用规则恢复，时间戳为 token 发射时间，VAD 为能量检测。质量、性能和内存证据及其边界见[验证说明](docs/validation.md)。
 
-另提供 `moonshine-zh` 和 `moonshine-en`，使用 2026 年官方 Moonshine Streaming Tiny 量化部署包。支持文件、SSE 和两套实时协议，内部段最长 10 秒；词汇偏置和时间戳语义与 Zipformer 不同。详见[模型选择与验收](docs/models.zh-CN.md)。
+另提供 `moonshine-zh` 和 `moonshine-en`，使用 2026 年官方 Moonshine Streaming Tiny 量化部署包。支持文件、SSE 和两套实时协议，内部段最长 10 秒；`prompt` 为兼容带有上一句上下文的客户端会被接受但忽略，`keywords`/`hotwords` 词汇偏置仍只有 Zipformer 支持。时间戳语义与 Zipformer 不同。详见[模型选择与验收](docs/models.zh-CN.md)。
 
 ## 本地运行
 
@@ -59,7 +59,7 @@ curl --fail-with-body --max-time 60 \
   -F punctuation=true
 ```
 
-输出支持 `json`、`text`、`verbose_json`、`srt`、`vtt`。可选 `vad=true` 自动断句；`hotwords='["金融动荡"]'` 和 `hotword_score=3` 提供受限的词汇偏置。`prompt` 是词汇上下文，不是自然语言指令。
+输出支持 `json`、`text`、`verbose_json`、`srt`、`vtt`。可选 `vad=true` 自动断句；`hotwords='["金融动荡"]'` 和 `hotword_score=3` 提供受限的词汇偏置。`prompt` 是词汇上下文，不是自然语言指令；Moonshine 为兼容客户端会接受但忽略它。
 
 官方 SDK 也可直接传入 `languages=["zh"]`、`keywords=["金融动荡"]` 和 `chunking_strategy="auto"` 或 `server_vad` 对象。自动模式先规范响度再断句，对象模式可设置阈值、前置音频和静音时长。详见[文件断句参数](docs/api.md#file-chunking)。
 
