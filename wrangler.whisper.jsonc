@@ -1,0 +1,20 @@
+{
+  // Deploy this Worker before adding a WHISPER service binding to the API Worker.
+  // The API Worker retains authentication and the shared inference quota.
+  "name": "edge-asr-whisper",
+  "main": "research/whisper-build/index.js",
+  "no_bundle": true,
+  "compatibility_date": "2026-12-16",
+  "workers_dev": false,
+  "preview_urls": false,
+  "rules": [{ "type": "CompiledWasm", "globs": ["**/*.wasm"], "fallthrough": true }],
+  "assets": {
+    "directory": "research/whisper-assets",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "ENGINE", "class_name": "WhisperEngine" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WhisperEngine"] }],
+}

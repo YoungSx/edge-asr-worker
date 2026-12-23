@@ -8,6 +8,14 @@ export function parseOptions(values) {
   const format = values.response_format ?? 'json';
   if (!['json', 'text', 'verbose_json', 'srt', 'vtt'].includes(format))
     throw new ApiError(400, 'Unsupported response_format.', 'invalid_parameter', 'response_format');
+  if (
+    selected.capabilities.response_formats &&
+    !selected.capabilities.response_formats.includes(format)
+  )
+    throw unsupportedCapability(
+      `response_format=${format} is unavailable for ${selected.id}.`,
+      'response_format',
+    );
   const boolean = (name, fallback) => {
     const value = values[name];
     if (value === undefined || value === null || value === 'null') return fallback;
@@ -16,6 +24,11 @@ export function parseOptions(values) {
     throw new ApiError(400, `${name} must be true or false.`, 'invalid_parameter', name);
   };
   const stream = boolean('stream', false);
+  if (stream && selected.capabilities.streaming === false)
+    throw unsupportedCapability(
+      'Streaming file transcription is unavailable for this model.',
+      'stream',
+    );
   const include = values.include ?? [];
   if (!Array.isArray(include) || include.length > 1 || include.some((v) => v !== 'logprobs'))
     throw new ApiError(400, 'Use include=["logprobs"].', 'invalid_parameter', 'include');
@@ -26,6 +39,8 @@ export function parseOptions(values) {
       'invalid_parameter',
       'response_format',
     );
+  if (include.length && selected.capabilities.logprobs === false)
+    throw unsupportedCapability('Log probabilities are unavailable for this model.', 'include');
   const streamFormat = values.stream_format ?? (stream ? 'openai' : 'legacy');
   if (!['legacy', 'openai'].includes(streamFormat))
     throw new ApiError(
@@ -69,6 +84,11 @@ export function parseOptions(values) {
       'Timestamp granularities require verbose_json.',
       'invalid_parameter',
       'response_format',
+    );
+  if (selected.capabilities.punctuation === false && boolean('punctuation', false))
+    throw unsupportedCapability(
+      'Punctuation post-processing is unavailable for this model.',
+      'punctuation',
     );
   if (values.hotwords !== undefined && values.keywords !== undefined)
     throw new ApiError(
@@ -156,6 +176,12 @@ export function parseOptions(values) {
       'invalid_parameter',
       'chunking_strategy',
     );
+  const vad = chunking !== undefined ? chunking !== null : boolean('vad', false);
+  if (vad && selected.capabilities.vad === false)
+    throw unsupportedCapability(
+      'Voice activity chunking is unavailable for this model.',
+      chunking !== undefined ? 'chunking_strategy' : 'vad',
+    );
   let vadConfig;
   if (chunking !== undefined && chunking !== null)
     vadConfig = parseVadConfig(chunking === 'auto' ? {} : chunking);
@@ -168,7 +194,7 @@ export function parseOptions(values) {
     hotwordScore: score,
     vocabularyParam,
     punctuation: boolean('punctuation', false),
-    vad: chunking !== undefined ? chunking !== null : boolean('vad', false),
+    vad,
     vadConfig,
     normalizeAudio: chunking === 'auto',
     stream,

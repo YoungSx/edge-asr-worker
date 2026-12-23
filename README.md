@@ -10,6 +10,8 @@ The Chinese Zipformer 14M int8 upstream weights total **24.13 MiB**; preparation
 
 The service also offers `moonshine-zh` and `moonshine-en`, using pinned 2026 Moonshine Streaming Tiny packages. They support file, SSE and both realtime protocols, with ten-second internal segments, token commit timestamps and conditional logprobs. Context vocabulary bias is currently available only for Zipformer. See [model selection and validation](docs/models.zh-CN.md).
 
+`whisper-tiny-en-int8` adds English file transcription for audio up to 30 seconds. It runs in a separate private Worker and supports only `json` and `text` file responses. It has no SSE, realtime, VAD, timestamps or logprobs. `npm run deploy` deploys the private inference Worker first, then deploys the API Worker with its Service Binding. The default model remains `zipformer-zh`.
+
 ## Setup and verification
 
 Use Node.js 24. Full builds require Python 3.13 with the pinned model-conversion dependencies, and Rust with the `wasm32-unknown-unknown` target. Offline unit tests need no model or credentials. Format verification uses host FFmpeg as an independent reference; the deployed service does not run FFmpeg.

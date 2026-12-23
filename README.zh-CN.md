@@ -10,6 +10,8 @@
 
 另提供 `moonshine-zh` 和 `moonshine-en`，使用 2026 年官方 Moonshine Streaming Tiny 量化部署包。支持文件、SSE 和两套实时协议，内部段最长 10 秒；词汇偏置和时间戳语义与 Zipformer 不同。详见[模型选择与验收](docs/models.zh-CN.md)。
 
+`whisper-tiny-en-int8` 提供最长 30 秒的英文文件转写，运行在独立私有 Worker 中，仅支持 `json` 和 `text` 文件响应；不支持 SSE、实时转写、VAD、时间戳或 logprobs。`npm run deploy` 会先部署私有推理 Worker，再部署带 Service Binding 的 API Worker。默认模型仍为 `zipformer-zh`。
+
 ## 本地运行
 
 需要 Node.js 24；完整构建还需要 Python 3.13、固定模型转换依赖、Rust 和 `wasm32-unknown-unknown` target。离线单元测试不需要模型或 Cloudflare 凭据。多格式验收使用主机 FFmpeg 作为独立参考，服务端不使用 FFmpeg。

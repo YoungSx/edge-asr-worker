@@ -1,6 +1,6 @@
 import { ApiError, errorBody } from './errors.mjs';
 import { parseOptions } from './text.mjs';
-import { resolveModel } from './capabilities.mjs';
+import { resolveRealtimeModel } from './capabilities.mjs';
 
 export const MAX_SESSION_SAMPLES = 600 * 16000;
 export const MAX_MESSAGE_BYTES = 32000;
@@ -104,7 +104,7 @@ export function openRealtime(server, { createTranscriber, reserve, release }) {
             'Use a supported model and sample_rate=16000.',
             'invalid_parameter',
           );
-        resolveModel(message.model);
+        resolveRealtimeModel(message.model);
         const options = parseOptions({ ...message, vad: message.vad ?? true });
         transcriber = await createTranscriber(options, controller.signal);
         controller.signal.throwIfAborted();
