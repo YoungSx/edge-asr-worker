@@ -22,18 +22,18 @@ Connect to `GET /v1/realtime?intent=transcription` with a Bearer API key or a cl
 
 Session updates merge omitted fields with acknowledged settings. Updates are accepted between input buffers or after clearing the input. Failed updates preserve the acknowledged configuration. The supported input settings are:
 
-| Setting                                | Supported values                                                              |
-| -------------------------------------- | ----------------------------------------------------------------------------- |
-| `format`                               | Mono PCM16: `audio/pcm` at 24000; G.711: `audio/pcmu` or `audio/pcma` at 8000 |
-| `transcription.model`                  | `zipformer-zh`, `moonshine-zh` or `moonshine-en`                              |
-| `transcription.language` / `languages` | The model's `zh` / `en` language, or a one-element array; one hint per update |
-| `transcription.prompt`                 | Zipformer only: up to 256 characters of vocabulary context                    |
-| `transcription.keywords`               | Zipformer only: existing hotword bounds, up to 32 phrases / 256 characters    |
-| `turn_detection`                       | `null` for manual commits, or `type=server_vad`                               |
-| VAD `threshold`                        | 0–1, default 0.5; normalized energy sensitivity                               |
-| VAD `prefix_padding_ms`                | 0–1000 ms, default 300                                                        |
-| VAD `silence_duration_ms`              | 20–5000 ms, default 500                                                       |
-| `noise_reduction`                      | `null` or an object with `type=near_field` / `far_field` and `strength=0..1`  |
+| Setting                                | Supported values                                                                   |
+| -------------------------------------- | ---------------------------------------------------------------------------------- |
+| `format`                               | Mono PCM16: `audio/pcm` at 24000; G.711: `audio/pcmu` or `audio/pcma` at 8000      |
+| `transcription.model`                  | `zipformer-zh`, `moonshine-zh` or `moonshine-en`                                   |
+| `transcription.language` / `languages` | The model's `zh` / `en` language, or a one-element array; one hint per update      |
+| `transcription.prompt`                 | Up to 256 characters; Moonshine accepts it for client compatibility but ignores it |
+| `transcription.keywords`               | Zipformer only: existing hotword bounds, up to 32 phrases / 256 characters         |
+| `turn_detection`                       | `null` for manual commits, or `type=server_vad`                                    |
+| VAD `threshold`                        | 0–1, default 0.5; normalized energy sensitivity                                    |
+| VAD `prefix_padding_ms`                | 0–1000 ms, default 300                                                             |
+| VAD `silence_duration_ms`              | 20–5000 ms, default 500                                                            |
+| `noise_reduction`                      | `null` or an object with `type=near_field` / `far_field` and `strength=0..1`       |
 
 The default session enables server VAD. The detector uses energy and adaptive noise estimates at a 20 ms frame resolution. Its threshold expresses sensitivity and does not report a neural speech probability. A bounded 32-tap resampler converts 24 kHz input to the model's 16 kHz rate while retaining filter history across packets.
 
@@ -81,7 +81,7 @@ Send one JSON message and wait for `session.ready`:
 }
 ```
 
-Optional `hotwords`, `hotword_score` and `prompt` have the same bounds as the file API. VAD defaults to true for realtime. The ready message advertises the PCM rate, maximum message size, session audio duration and one unacknowledged message.
+Optional `hotwords`, `hotword_score` and `prompt` have the same bounds as the file API. Moonshine rejects non-empty `keywords`/`hotwords` but accepts and ignores `prompt`. VAD defaults to true for realtime. The ready message advertises the PCM rate, maximum message size, session audio duration and one unacknowledged message.
 
 ## Audio and backpressure
 

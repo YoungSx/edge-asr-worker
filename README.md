@@ -8,7 +8,7 @@ The service supports file transcription, incremental SSE transcripts and **bidir
 
 The Chinese Zipformer 14M int8 upstream weights total **24.13 MiB**; preparation specializes batch size 1 and emits optimized ORT models with retained initializer buffers. See the [performance evidence](docs/performance-optimization.zh-CN.md). This is an experimental service: punctuation is rule-based, timestamps are token emission estimates, and VAD uses energy detection. See [validation](docs/validation.md) for accuracy, resource measurements and evidence boundaries.
 
-The service also offers `moonshine-zh` and `moonshine-en`, using pinned 2026 Moonshine Streaming Tiny packages. They support file, SSE and both realtime protocols, with ten-second internal segments, token commit timestamps and conditional logprobs. Context vocabulary bias is currently available only for Zipformer. See [model selection and validation](docs/models.zh-CN.md).
+The service also offers `moonshine-zh` and `moonshine-en`, using pinned 2026 Moonshine Streaming Tiny packages. They support file, SSE and both realtime protocols, with ten-second internal segments, token commit timestamps and conditional logprobs. Moonshine accepts `prompt` for compatibility with clients that carry prior transcript context, but ignores it; contextual `keywords`/`hotwords` remain available only for Zipformer. See [model selection and validation](docs/models.zh-CN.md).
 
 ## Setup and verification
 
@@ -57,7 +57,7 @@ curl --fail-with-body --max-time 60 \
   -F response_format=verbose_json -F punctuation=true
 ```
 
-Responses support JSON, text, verbose JSON with emission timestamps, SRT and VTT. Optional energy VAD handles continuous recordings; bounded hotword bias accepts `hotwords='["金融动荡"]'` and `hotword_score=3`. `prompt` supplies vocabulary context, not instructions.
+Responses support JSON, text, verbose JSON with emission timestamps, SRT and VTT. Optional energy VAD handles continuous recordings; bounded hotword bias accepts `hotwords='["金融动荡"]'` and `hotword_score=3`. `prompt` supplies vocabulary context, not instructions; Moonshine accepts it for client compatibility but ignores it.
 
 Official clients can also pass `languages=["zh"]`, `keywords=["金融动荡"]` and `chunking_strategy="auto"` or a `server_vad` object. Auto chunking normalizes loudness before endpointing. See the [file chunking settings](docs/api.md#file-chunking).
 

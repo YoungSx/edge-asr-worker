@@ -106,28 +106,36 @@ export function parseOptions(values) {
   const prompt = values.prompt ?? '';
   if (typeof prompt !== 'string' || prompt.length > 256)
     throw new ApiError(400, 'prompt may not exceed 256 characters.', 'invalid_parameter', 'prompt');
-  // Context vocabulary only; this model does not follow natural-language instructions.
-  hotwords = [
-    ...new Set([
-      ...hotwords,
-      ...prompt
-        .split(/[\s，,。；;]+/u)
-        .filter((w) => w.length >= 2)
-        .map((w) => w.slice(0, 32)),
-    ]),
-  ].slice(0, 32);
-  if (hotwords.join('').length > 256)
-    throw new ApiError(
-      400,
-      'Combined hotwords and prompt exceed 256 characters.',
-      'invalid_parameter',
-      vocabularyParam,
-    );
-  if (selected.capabilities.contextual_biasing === false && (hotwords.length || prompt.length))
-    throw unsupportedCapability(
-      'Contextual vocabulary is unavailable for this model.',
-      prompt ? 'prompt' : vocabularyParam,
-    );
+  if (selected.capabilities.contextual_biasing === false) {
+    // Overlay clients commonly carry the previous caption in `prompt`. Moonshine cannot
+    // consume contextual vocabulary, so accept that compatibility field but do not let it
+    // turn into a misleading hotword request. Explicit vocabulary remains an error because
+    // callers would otherwise believe that it affected decoding.
+    if (hotwords.length)
+      throw unsupportedCapability(
+        'Contextual vocabulary is unavailable for this model.',
+        vocabularyParam,
+      );
+    hotwords = [];
+  } else {
+    // Context vocabulary only; this model does not follow natural-language instructions.
+    hotwords = [
+      ...new Set([
+        ...hotwords,
+        ...prompt
+          .split(/[\s，,。；;]+/u)
+          .filter((w) => w.length >= 2)
+          .map((w) => w.slice(0, 32)),
+      ]),
+    ].slice(0, 32);
+    if (hotwords.join('').length > 256)
+      throw new ApiError(
+        400,
+        'Combined hotwords and prompt exceed 256 characters.',
+        'invalid_parameter',
+        vocabularyParam,
+      );
+  }
   const score = Number(values.hotword_score ?? 1.5);
   if (!Number.isFinite(score) || score < 0 || score > 3)
     throw new ApiError(
