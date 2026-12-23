@@ -15,7 +15,7 @@
     "build:whisper": "node scripts/build.mjs --whisper",
     "test": "node --test test/*.test.mjs",
     "test:local": "node scripts/run-local.mjs",
-    "deploy": "npm run build && wrangler deploy --config wrangler.jsonc",
+    "deploy": "npm run deploy:whisper && npm run build && wrangler deploy --config wrangler.jsonc",
     "deploy:whisper": "npm run prepare:whisper && npm run build:whisper && wrangler deploy --config wrangler.whisper.jsonc",
     "check:format": "prettier --check .",
     "format": "prettier --write .",
