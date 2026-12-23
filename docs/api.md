@@ -139,7 +139,7 @@ File SSE now defaults to `transcript.text.delta` and `transcript.text.done`. Cli
 
 Errors use `{"error":{"message":"...","type":"invalid_request_error","param":null,"code":"..."}}`. HTTP statuses include 400 invalid input, 401 authentication, 403 disallowed CORS origin, 404 route, 405 method, 408 timeout, 413 body size, 426 missing WebSocket upgrade, 429 busy/budget and 500/503 inference/configuration failure.
 
-Busy responses include `Retry-After: 1`; exhausted daily budgets point to the next UTC day. SQLite persists reservations before parsing, including failed and busy attempts. Defaults are 100 attempts and 6,000 reserved seconds per UTC day; each reservation covers 60 seconds. Realtime reserves again whenever audio or active wall time crosses the next minute. This is an application budget, not account-wide billing telemetry.
+Busy responses include `Retry-After: 1`; exhausted daily budgets point to the next UTC day. SQLite persists reservations before parsing, including failed and busy attempts. The production budget is 1,000 attempts and 10,000 reserved seconds per UTC day; each reservation covers 60 seconds, so the reservation bound allows at most 166 one-minute reservations. These are application budgets, not account-wide billing telemetry. Realtime reserves again whenever audio or active wall time crosses the next minute.
 
 Every HTTP response and WebSocket upgrade includes a server-generated `X-Request-Id`, including authentication and validation errors. Allowed CORS origins can read this header and `Retry-After`. Request IDs follow the [OpenAI diagnostic convention](https://developers.openai.com/api/reference/overview).
 
